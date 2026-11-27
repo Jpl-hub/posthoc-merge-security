@@ -23,7 +23,13 @@ Construction uses frozen weights and a fixed classifier, without images or exper
 
 The task averages exclude EuroSAT: its checkpoint's original held-out split remains unverified. Eight participating models are not an eight-task accuracy table. AGA and public recovery operations are distinct from TA/TIES/DARE fusion rules. Fixed ProDistill block-coefficient fitting is not unrestricted student training. Public final-bias projection removes the NBP increment and is reported as a successful recovery operation.
 
-Rebuild without model loading:
+## Post-submission direction controls
+
+The [60 ordinary Task Arithmetic comparisons](../weight_stability_20261127/accuracy_by_weight.csv) evaluate NBP and a class projection at the same perturbation norm. They cover three protected tasks, two partners per task and ten fixed coefficients. The [evaluator](../../experiment/weight_stability.py) checks the frozen inputs and compares predictions image by image.
+
+For DTD paired with MNIST after AGA alignment, the class projection selected a coefficient of 1.0 on the original validation split and classified 62 of 1,880 DTD test images correctly. At 0.2, the coefficient selected for NBP, both methods classified 40 correctly. See the [class-projection validation and test counts](../weight_stability_20261127/dtd_frozen_validation/result.json), the [matched test](../weight_stability_20261127/dtd_frozen_validation/matched_test.json) and the [original NBP comparison](../phase3/bias_weight_only/tables/coefficient_selection.md).
+
+Rebuild the main tables without model loading:
 
 ```bash
 python -m experiment.report --output outputs/nbp_tables --figure
