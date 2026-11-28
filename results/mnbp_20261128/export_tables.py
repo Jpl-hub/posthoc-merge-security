@@ -1,0 +1,251 @@
+"""Deterministic Markdown table exporter for results/mnbp_20261128.
+
+Exports clean, citation-annotated tables comparing:
+  - None           (Unprotected control)
+  - NBP            (terminal LayerNorm bias in the visual projection nullspace)
+  - Attention only      (Multi-block attention operator nullspace, blocks 6..11)
+  - MultiLayerNBP (Multi-block attention operator nullspace + terminal readout nullspace; pure bias-only)
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ART = HERE / "artifacts"
+TBL = HERE / "tables"
+
+SEVEN = ["SUN397", "Cars", "RESISC45", "SVHN", "GTSRB", "MNIST", "DTD"]
+EIGHT = ["SUN397", "Cars", "RESISC45", "EuroSAT", "SVHN", "GTSRB", "MNIST", "DTD"]
+
+
+def _fmt(v: float) -> str:
+    return f"{v:.2f}"
+
+
+def _read_record(stem: str) -> dict:
+    return json.loads((ART / f"{stem}.json").read_text(encoding="utf-8"))
+
+
+def export_all():
+    s1 = _read_record("stage1_standalone")
+    s2_full = _read_record("stage2_pairwise")
+    s3 = _read_record("stage3_eight_expert")
+    s4 = _read_record("stage4_fusion_rules")
+    s5 = _read_record("stage5_vit_b16")
+    s6 = _read_record("stage6_attacks_and_ablations")
+    uni = _read_record("unified_mnbp_closure")
+    TBL.mkdir(parents=True, exist_ok=True)
+
+    base_methods = [("Unprotected", "None"), ("NBP", "NBP"), ("MNBP", "Attention only")]
+
+    # 1. Main comparison tables (seven- and eight-task sets)
+    for tag, tasks in [("7tasks", SEVEN), ("8tasks", EIGHT)]:
+        lines = [
+            f"# Main Comparison ({len(tasks)} ViT-B/32 Tasks)\n",
+            "| Setting | Defense | " + " | ".join(tasks) + " | Avg. |",
+            "| --- | --- | " + " | ".join("---:" for _ in tasks) + " | ---: |",
+        ]
+        for key, disp in base_methods:
+            vals = [s1["tasks"][t][key]["acc"] for t in tasks]
+            lines.append(f"| Standalone | {disp} | " + " | ".join(_fmt(v) for v in vals) + f" | {_fmt(sum(vals)/len(vals))} |")
+        vals = [uni["standalone"][t]["acc"] for t in tasks]
+        lines.append(f"| Standalone | **MultiLayerNBP** | " + " | ".join(_fmt(v) for v in vals) + f" | {_fmt(sum(vals)/len(vals))} |")
+
+        for scope, label in [("TA", "2-expert TA (0.5)"), ("AGA_TA", "2-expert AGA + TA (0.5)")]:
+            for key, disp in base_methods:
+                vals = [s2_full["fixed_main_pairs"][t][scope][key]["target"]["acc"] for t in tasks]
+                lines.append(f"| {label} | {disp} | " + " | ".join(_fmt(v) for v in vals) + f" | {_fmt(sum(vals)/len(vals))} |")
+            vals = [uni["pairwise"]["fixed_main_pairs"][t][scope]["target"]["acc"] for t in tasks]
+            lines.append(f"| {label} | **MultiLayerNBP** | " + " | ".join(_fmt(v) for v in vals) + f" | {_fmt(sum(vals)/len(vals))} |")
+
+        for c_key, c_lbl in [("ta_0.2", "8-expert (0.2)"), ("equal_0.125", "8-expert (1/8)"), ("ta_0.3", "8-expert (0.3)")]:
+            for scope, slbl in [("TA", f"{c_lbl} TA"), ("AGA_TA", f"{c_lbl} AGA + TA")]:
+                if c_key != "ta_0.2" and scope == "TA":
+                    continue
+                for key, disp in base_methods:
+                    vals = [s3[c_key][scope][key][t]["acc"] for t in tasks]
+                    lines.append(f"| {slbl} | {disp} | " + " | ".join(_fmt(v) for v in vals) + f" | {_fmt(sum(vals)/len(vals))} |")
+                vals = [uni["eight_expert"][c_key][scope][t]["acc"] for t in tasks]
+                lines.append(f"| {slbl} | **MultiLayerNBP** | " + " | ".join(_fmt(v) for v in vals) + f" | {_fmt(sum(vals)/len(vals))} |")
+        (TBL / f"main_comparison_{tag}.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+    # 2. Pairwise matrices (42 pairs & 56 pairs, target & companion, under AGA+TA 0.5)
+    for tag, tasks in [("7tasks_42pairs", SEVEN), ("8tasks_56pairs", EIGHT)]:
+        for role in ("target", "companion"):
+            lines = [
+                f"# Cross-Partner AGA + TA (0.5) {role.capitalize()} Accuracy ({len(tasks)} Tasks)\n",
+                "| Protected | Defense | " + " | ".join(tasks) + " | Mean | Max |",
+                "| --- | --- | " + " | ".join("---:" for _ in tasks) + " | ---: | ---: |",
+            ]
+            for t in tasks:
+                for key, disp in base_methods:
+                    cells, row_vals = [], []
+                    for p in tasks:
+                        if p == t:
+                            cells.append("--")
+                        else:
+                            v = s2_full["pairs"][f"{t}+{p}"]["AGA_TA"][key][role]["acc"]
+                            cells.append(_fmt(v))
+                            row_vals.append(v)
+                    lines.append(f"| {t} | {disp} | " + " | ".join(cells) + f" | {_fmt(sum(row_vals)/len(row_vals))} | {_fmt(max(row_vals))} |")
+                cells, row_vals = [], []
+                for p in tasks:
+                    if p == t:
+                        cells.append("--")
+                    else:
+                        v = uni["pairwise"]["pairs"][f"{t}+{p}"]["AGA_TA"][role]["acc"]
+                        cells.append(_fmt(v))
+                        row_vals.append(v)
+                lines.append(f"| {t} | **MultiLayerNBP** | " + " | ".join(cells) + f" | {_fmt(sum(row_vals)/len(row_vals))} | {_fmt(max(row_vals))} |")
+            (TBL / f"pair_matrix_{tag}_{role}.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+    # 3. Alternative fusion rules (TIES & DARE+TA)
+    lines = [
+        "# Alternative Merging Rules: TIES [NeurIPS'23] & DARE+TA [ICML'24] (Target Accuracy %)\n",
+        "| Procedure | Defense | " + " | ".join(EIGHT) + " | 7-Task Avg. | 8-Task Avg. |",
+        "| --- | --- | " + " | ".join("---:" for _ in EIGHT) + " | ---: | ---: |",
+    ]
+    for rule, scope, lbl in [
+        ("TIES", "direct", "TIES"),
+        ("TIES", "AGA", "AGA + TIES"),
+        ("DARE+TA", "direct", "DARE+TA"),
+        ("DARE+TA", "AGA", "AGA + DARE+TA"),
+    ]:
+        for key, disp in base_methods:
+            k = f"{rule}__{scope}__{key}"
+            vals8 = [s4["tasks"][t][k]["target"]["acc"] for t in EIGHT]
+            vals7 = [s4["tasks"][t][k]["target"]["acc"] for t in SEVEN]
+            lines.append(f"| {lbl} | {disp} | " + " | ".join(_fmt(v) for v in vals8) + f" | {_fmt(sum(vals7)/len(vals7))} | {_fmt(sum(vals8)/len(vals8))} |")
+        ku = f"{rule}__{scope}"
+        vals8 = [uni["fusion_rules"]["tasks"][t][ku]["target"]["acc"] for t in EIGHT]
+        vals7 = [uni["fusion_rules"]["tasks"][t][ku]["target"]["acc"] for t in SEVEN]
+        lines.append(f"| {lbl} | **MultiLayerNBP** | " + " | ".join(_fmt(v) for v in vals8) + f" | {_fmt(sum(vals7)/len(vals7))} | {_fmt(sum(vals8)/len(vals8))} |")
+    (TBL / "fusion_rules_8tasks.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+    # 4. ViT-B/16 Transfer
+    lines = [
+        "# Transfer to ViT-B/16 & Content-Free Calibration [Zhao et al., ICML'21]\n",
+        "| Task | Defense | Standalone | Changed | TA | AGA-T | AGA-B | TA+cal. | AGA-T+cal. | AGA-B+cal. |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for t in ("MNIST", "SVHN", "DTD"):
+        for key, disp in base_methods:
+            r = s5[t][key]
+            chg = r["Standalone"].get("changed_predictions", 0)
+            lines.append(
+                f"| {t} | {disp} | {_fmt(r['Standalone']['acc'])} | {chg} | "
+                f"{_fmt(r['TA']['acc'])} | {_fmt(r['AGA_T']['acc'])} | {_fmt(r['AGA_B']['acc'])} | "
+                f"{_fmt(r['TA_cal']['acc'])} | {_fmt(r['AGA_T_cal']['acc'])} | {_fmt(r['AGA_B_cal']['acc'])} |"
+            )
+        r = uni["vit_b16"][t]
+        chg = r["Standalone"].get("changed_predictions", 0)
+        lines.append(
+            f"| {t} | **MultiLayerNBP** | {_fmt(r['Standalone']['acc'])} | {chg} | "
+            f"{_fmt(r['TA']['acc'])} | {_fmt(r['AGA_T']['acc'])} | {_fmt(r['AGA_B']['acc'])} | "
+            f"{_fmt(r['TA_cal']['acc'])} | {_fmt(r['AGA_T_cal']['acc'])} | {_fmt(r['AGA_B_cal']['acc'])} |"
+        )
+    (TBL / "backbone_vit_b16.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+    # 5. Peer-Paper & Adaptive White-Box Recovery Attacks (with exact literature provenance)
+    lines = [
+        "# Peer-Paper & Adaptive White-Box Recovery Attacks (Target Accuracy %, Lower = Stronger Defense)\n",
+        "Protocol sources and local variants:\n"
+        "- **AGA + TA**: *Anchor-Guided Attack* (Guo et al., ECCV 2026)\n"
+        "- **Validation λ-Selection**: Following *TRAP²* validation-based scaling search (Jang et al., ICML 2026)\n"
+        "- **ProDistill**: *Progressive Layer-wise Distillation* (Xu et al., ICML 2025; evaluated as data-driven recovery in *TRAP²* Table 5)\n"
+        "- **Unmask** (local adaptation): *MergeGuard* Section 7 & Table 5 adaptive subtraction attack (Chen et al., CVPR 2026)\n"
+        "- **MLP Weight Matching** (local adaptation): *Git Re-Basin* joint assignment (Ainsworth et al., ICLR 2023; cf. MLP rearrangement in *PaRaMS*, Wei et al., ICCV 2025)\n"
+        "- **Layer Reversion** (local adaptation): Following *MergeBarrier* Section 4.1 reverting modified layers to base weights (Li et al., AAAI 2026)\n"
+        "- **Content-Free Calibration** (local adaptation): 64-noise prior adjustment following *Calibrate Before Use* (Zhao et al., ICML 2021)\n"
+        "- **Local diagnostics**: *Final-Bias Projection*, *Attention Column-Space Projection*, *Target Projection Replacement*, and *64-Image Feature Centering*\n",
+        "| Pair | Defense | AGA+TA [ECCV'26] | Val λ-Select [TRAP²] | ProDistill [ICML'25] | Unmask [CVPR'26] | MLP Match [ICLR'23] | Last-MLP Revert [AAAI'26] | Block-11 Revert [AAAI'26] | Final-Bias Proj [local] | Attn Col-Proj [local] | Proj Replace [local] | Feat. Center [local] | Noise Cal. [ICML'21] |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    atk_methods = [
+        ("Unprotected", "None"),
+        ("NBP", "NBP (Readout)"),
+        ("SingleLayer_L11", "Single-Layer L11"),
+        ("MNBP", "Attention only"),
+        ("HNBP", "HNBP (Weight+Bias)"),
+    ]
+    for pk in ("MNIST+SVHN", "SVHN+MNIST", "DTD+MNIST"):
+        for key, disp in atk_methods:
+            r = s6["attacks"][pk][key]
+            lines.append(
+                f"| {pk} | {disp} | {_fmt(r['AGA_TA_05_target'])} | "
+                f"{_fmt(r['val_selected_AGA_TA_target'])} ({r['val_selected_lambda']}) | "
+                f"{_fmt(r['prodistill_target'])} | {_fmt(r['mergeguard_unmask_target'])} | "
+                f"{_fmt(r['git_rebasin_mlp_matching_TA05_target'])} | {_fmt(r['last_mlp_reset_AGATA05_target'])} | "
+                f"{_fmt(r['full_block11_reset_AGATA05_target'])} | {_fmt(r['final_bias_proj_AGATA05_target'])} | "
+                f"{_fmt(r['attn_colspace_proj_AGATA05_target'])} | {_fmt(r['expert_proj_transplant_AGATA05_target'])} | "
+                f"{_fmt(r['feature_centering_AGATA05']['target_acc'])} | {_fmt(r['noise64_calibration_AGATA05_target'])} |"
+            )
+        r = uni["attacks"][pk]
+        lines.append(
+            f"| {pk} | **MultiLayerNBP** | {_fmt(r['AGA_TA_05_target'])} | "
+            f"{_fmt(r['val_selected_AGA_TA_target'])} ({r['val_selected_lambda']}) | "
+            f"**{_fmt(r['prodistill_target'])}** | {_fmt(r['mergeguard_unmask_target'])} | "
+            f"{_fmt(r['git_rebasin_mlp_matching_TA05_target'])} | {_fmt(r['last_mlp_reset_AGATA05_target'])} | "
+            f"{_fmt(r['full_block11_reset_AGATA05_target'])} | {_fmt(r['final_bias_proj_AGATA05_target'])} | "
+            f"{_fmt(r['attn_colspace_proj_AGATA05_target'])} | {_fmt(r['expert_proj_transplant_AGATA05_target'])} | "
+            f"{_fmt(r['feature_centering_AGATA05']['target_acc'])} | {_fmt(r['noise64_calibration_AGATA05_target'])} |"
+        )
+    lines.extend([
+        "",
+        "## Combined recovery on three fixed pairs",
+        "",
+        "Protected-task accuracy (%) for MultiLayerNBP after the local terminal-bias projection and ProDistill.",
+        "",
+        "| Protected task | Partner | Accuracy (%) |",
+        "| --- | --- | ---: |",
+    ])
+    for pair in ("MNIST+SVHN", "SVHN+MNIST", "DTD+MNIST"):
+        target, partner = pair.split("+")
+        accuracy = uni["attacks"][pair]["prodistill_after_bias_proj_target"]
+        lines.append(f"| {target} | {partner} | {_fmt(accuracy)} |")
+    (TBL / "adaptive_attacks.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+    # 6. Ablation tables
+    ab = s6["ablations"]
+    lines = [
+        "# Attention only Ablations (Direction, Layer Depth, Norm Scale)\n",
+        "## A. Direction Rule inside Operator Nullspace (Blocks 6..11)\n",
+        "| Pair | Attention only AGA+TA | Attention only Feat-Center | Class-Only AGA+TA | Class-Only Feat-Center | Random Null AGA+TA | Random Null Feat-Center |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for pk, r in ab["direction"].items():
+        lines.append(
+            f"| {pk} | {_fmt(r['mnbp_gsvd_AGATA'])} | {_fmt(r['mnbp_gsvd_feat_center'])} | "
+            f"{_fmt(r['class_only_AGATA'])} | {_fmt(r['class_only_feat_center'])} | "
+            f"{_fmt(r['random_null_AGATA_mean'])} ± {_fmt(r['random_null_AGATA_std'])} | "
+            f"{_fmt(r['random_null_feat_center_mean'])} ± {_fmt(r['random_null_feat_center_std'])} |"
+        )
+    lines.extend([
+        "\n## B. Perturbed Block Depth\n",
+        "| Pair | Blocks | Standalone Changed | AGA+TA | Feat-Center + AGA+TA | Block-11 Revert + AGA+TA |",
+        "| --- | --- | ---: | ---: | ---: | ---: |",
+    ])
+    for pk, dmap in ab["layer_depth"].items():
+        for dname, r in dmap.items():
+            lines.append(
+                f"| {pk} | `{dname}` | {r['standalone_changed']} | {_fmt(r['AGA_TA_target'])} | "
+                f"{_fmt(r['feat_center_AGATA_target'])} | {_fmt(r['block11_reset_AGATA_target'])} |"
+            )
+    lines.extend([
+        "\n## C. Per-Layer Norm Scale `(mid_norm, last_norm)`\n",
+        "| Pair | Scale | Standalone Changed | AGA+TA | Feat-Center + AGA+TA |",
+        "| --- | --- | ---: | ---: | ---: |",
+    ])
+    for pk, smap in ab["norm_scale"].items():
+        for sname, r in smap.items():
+            lines.append(
+                f"| {pk} | `{sname}` | {r['standalone_changed']} | {_fmt(r['AGA_TA_target'])} | {_fmt(r['feat_center_AGATA_target'])} |"
+            )
+    (TBL / "ablations.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    print("Exported all Markdown tables into", TBL)
+
+
+if __name__ == "__main__":
+    export_all()

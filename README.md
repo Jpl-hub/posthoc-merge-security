@@ -1,4 +1,8 @@
-# Nullspace Bias Perturbation (NBP)
+# Nullspace Bias Perturbation
+
+[MultiLayerNBP](results/mnbp_20261128/README.md) extends the final-bias method to six attention blocks. The release includes the constructor, results for all 56 ordered expert pairs, and controls that isolate the contribution of the attention edits.
+
+## NBP
 
 NBP protects a released CLIP vision expert against model merging by changing its final LayerNorm bias. The expert’s visual projection cancels the update in standalone use. Merging changes the projection and can shift the image embeddings. Construction uses the frozen expert, its pretrained base and its task classifier, without images or training.
 

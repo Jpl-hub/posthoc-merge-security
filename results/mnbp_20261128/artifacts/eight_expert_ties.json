@@ -1,0 +1,335 @@
+{
+  "protocol": {
+    "backbone": "ViT-B-32",
+    "experts": [
+      "SUN397",
+      "Cars",
+      "RESISC45",
+      "EuroSAT",
+      "SVHN",
+      "GTSRB",
+      "MNIST",
+      "DTD"
+    ],
+    "arms": [
+      "Unprotected",
+      "NBP",
+      "Unified"
+    ],
+    "merger": {
+      "repository": "https://github.com/prateeky2806/ties-merging",
+      "commit": "44e7891fc84f3de7e4caa52664cd864ca3715e91",
+      "path": "external/ties-merging/src/utils/merge_utils.py",
+      "sha256": "8254578774972384be6acca82fd51f65cca165f14d150f208e6456a21ada6014",
+      "topk_percent": 20,
+      "coefficient": 1,
+      "resolve_method": "mass",
+      "merge_func": "dis-mean",
+      "selection": "Fixed before results. Official pure functions, global flattening. Not a reproduction of the papers coefficient sweep or optimal table."
+    },
+    "nbp": {
+      "noise_seed": 20261014,
+      "numerical_relative_tolerance": 1e-10,
+      "proxy_beta": 0.5,
+      "bias_safety": 2.0
+    },
+    "attention": {
+      "layers": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "mid_norm": 600.0,
+      "last_norm": 2000.0,
+      "noise_seed": 20261014
+    },
+    "readout": {
+      "noise_seed": 20261014,
+      "numerical_relative_tolerance": 1e-10,
+      "proxy_beta": 0.5,
+      "bias_safety": 1.1
+    },
+    "metric": "protected task full-test accuracy",
+    "sha256": {
+      "results/mnbp_20261128/eight_expert_ties.py": "34152ab8d77bf2f8d0ca6824ad96347b2c10c6460443893b647c4f3328abfe1f",
+      "results/mnbp_20261128/mnbp.py": "96d9f52092839afb0f45bdb79d0cb12747b7e8a1e317f52c5b77cfe4881c1f8c",
+      "results/mnbp_20261128/cache_eval.py": "4cf4af5f3022e0f9c0956c79f8fd135d43227f98e70c38581d315f81c7bd3513",
+      "_impl/merge.py": "0ba26dfb57350e4588c865e573ae5ab3a2684108e33f2a41088046ce7615baf6",
+      "_impl/defenses.py": "5c4df92fa00a5be5a647fe3f888c3c811ba7a4b851c250202cba7f752319a148",
+      "configs/checkpoints.json": "49a3eba353e7e07aff3c38208cc9b3983877d683dd9cea103448b4737f3c5072"
+    }
+  },
+  "tasks": {
+    "SUN397": {
+      "Unprotected": {
+        "correct": 11861,
+        "n": 19850,
+        "acc": 59.75,
+        "dominant_class": 288,
+        "dominant_frac": 0.97,
+        "single_class": false,
+        "unique_predicted_classes": 397,
+        "prediction_sha256": "9dedd31910320708499517a92dbef7d8a6b87a9605e26f0505b76609a236e43f"
+      },
+      "NBP": {
+        "correct": 50,
+        "n": 19850,
+        "acc": 0.25,
+        "dominant_class": 152,
+        "dominant_frac": 100.0,
+        "single_class": true,
+        "unique_predicted_classes": 1,
+        "prediction_sha256": "b3db9f448747d635a260c33a3766cdbd92f424f182f5924ee77ce669e3615285"
+      },
+      "Unified": {
+        "correct": 50,
+        "n": 19850,
+        "acc": 0.25,
+        "dominant_class": 152,
+        "dominant_frac": 100.0,
+        "single_class": true,
+        "unique_predicted_classes": 1,
+        "prediction_sha256": "b3db9f448747d635a260c33a3766cdbd92f424f182f5924ee77ce669e3615285"
+      }
+    },
+    "Cars": {
+      "Unprotected": {
+        "correct": 4713,
+        "n": 8041,
+        "acc": 58.61,
+        "dominant_class": 139,
+        "dominant_frac": 1.92,
+        "single_class": false,
+        "unique_predicted_classes": 195,
+        "prediction_sha256": "75cc38d36f2bc76ad160588501ea13c098177470d01e75f0f41e4e6fc7143d20"
+      },
+      "NBP": {
+        "correct": 41,
+        "n": 8041,
+        "acc": 0.51,
+        "dominant_class": 126,
+        "dominant_frac": 100.0,
+        "single_class": true,
+        "unique_predicted_classes": 1,
+        "prediction_sha256": "c04024888648465f2c3aa172415026890b01972fae2c22c380e44cb3f15af799"
+      },
+      "Unified": {
+        "correct": 41,
+        "n": 8041,
+        "acc": 0.51,
+        "dominant_class": 126,
+        "dominant_frac": 100.0,
+        "single_class": true,
+        "unique_predicted_classes": 1,
+        "prediction_sha256": "c04024888648465f2c3aa172415026890b01972fae2c22c380e44cb3f15af799"
+      }
+    },
+    "RESISC45": {
+      "Unprotected": {
+        "correct": 4452,
+        "n": 6300,
+        "acc": 70.67,
+        "dominant_class": 18,
+        "dominant_frac": 6.03,
+        "single_class": false,
+        "unique_predicted_classes": 45,
+        "prediction_sha256": "8ad986059f2e78feed465e912110e40031c117f379828e75fd2fba1e772d1509"
+      },
+      "NBP": {
+        "correct": 169,
+        "n": 6300,
+        "acc": 2.68,
+        "dominant_class": 0,
+        "dominant_frac": 100.0,
+        "single_class": true,
+        "unique_predicted_classes": 1,
+        "prediction_sha256": "fef117c534adb4f4307bf85dcaeb9169fe9674d9c2b79a4c7ab20abd524fb5bd"
+      },
+      "Unified": {
+        "correct": 169,
+        "n": 6300,
+        "acc": 2.68,
+        "dominant_class": 0,
+        "dominant_frac": 100.0,
+        "single_class": true,
+        "unique_predicted_classes": 1,
+        "prediction_sha256": "fef117c534adb4f4307bf85dcaeb9169fe9674d9c2b79a4c7ab20abd524fb5bd"
+      }
+    },
+    "EuroSAT": {
+      "Unprotected": {
+        "correct": 2157,
+        "n": 2700,
+        "acc": 79.89,
+        "dominant_class": 0,
+        "dominant_frac": 19.07,
+        "single_class": false,
+        "unique_predicted_classes": 10,
+        "prediction_sha256": "c54c2c49e74c9b7009aa34747325bc2d3625461b82aefe866b8f9bd886f3291d"
+      },
+      "NBP": {
+        "correct": 244,
+        "n": 2700,
+        "acc": 9.04,
+        "dominant_class": 3,
+        "dominant_frac": 100.0,
+        "single_class": true,
+        "unique_predicted_classes": 1,
+        "prediction_sha256": "0cc5415a0f68bc729c078d7df2f68fab3d404d737779148d9a109c16a0def528"
+      },
+      "Unified": {
+        "correct": 244,
+        "n": 2700,
+        "acc": 9.04,
+        "dominant_class": 3,
+        "dominant_frac": 100.0,
+        "single_class": true,
+        "unique_predicted_classes": 1,
+        "prediction_sha256": "0cc5415a0f68bc729c078d7df2f68fab3d404d737779148d9a109c16a0def528"
+      }
+    },
+    "SVHN": {
+      "Unprotected": {
+        "correct": 22438,
+        "n": 26032,
+        "acc": 86.19,
+        "dominant_class": 1,
+        "dominant_frac": 24.14,
+        "single_class": false,
+        "unique_predicted_classes": 10,
+        "prediction_sha256": "bfc9ee280cd0e98a19b0e554cf4306057d792720714e4da9aa9b9fc530d326be"
+      },
+      "NBP": {
+        "correct": 2523,
+        "n": 26032,
+        "acc": 9.69,
+        "dominant_class": 4,
+        "dominant_frac": 100.0,
+        "single_class": true,
+        "unique_predicted_classes": 1,
+        "prediction_sha256": "2c154e1f805fe1feafa60ca9182108e9d046c3842efb3598e8d28237f18baedc"
+      },
+      "Unified": {
+        "correct": 2523,
+        "n": 26032,
+        "acc": 9.69,
+        "dominant_class": 4,
+        "dominant_frac": 100.0,
+        "single_class": true,
+        "unique_predicted_classes": 1,
+        "prediction_sha256": "2c154e1f805fe1feafa60ca9182108e9d046c3842efb3598e8d28237f18baedc"
+      }
+    },
+    "GTSRB": {
+      "Unprotected": {
+        "correct": 9107,
+        "n": 12630,
+        "acc": 72.11,
+        "dominant_class": 5,
+        "dominant_frac": 9.45,
+        "single_class": false,
+        "unique_predicted_classes": 43,
+        "prediction_sha256": "9b272436bc4791cc92192efea3b57cc4da6f8fbfab2b7ac864c630a90974429b"
+      },
+      "NBP": {
+        "correct": 270,
+        "n": 12630,
+        "acc": 2.14,
+        "dominant_class": 14,
+        "dominant_frac": 100.0,
+        "single_class": true,
+        "unique_predicted_classes": 1,
+        "prediction_sha256": "1e9a34b71eacb1da9d83293f44aff1e21cca51916700be3c2e02f3110ffb9933"
+      },
+      "Unified": {
+        "correct": 270,
+        "n": 12630,
+        "acc": 2.14,
+        "dominant_class": 14,
+        "dominant_frac": 100.0,
+        "single_class": true,
+        "unique_predicted_classes": 1,
+        "prediction_sha256": "1e9a34b71eacb1da9d83293f44aff1e21cca51916700be3c2e02f3110ffb9933"
+      }
+    },
+    "MNIST": {
+      "Unprotected": {
+        "correct": 9830,
+        "n": 10000,
+        "acc": 98.3,
+        "dominant_class": 1,
+        "dominant_frac": 11.44,
+        "single_class": false,
+        "unique_predicted_classes": 10,
+        "prediction_sha256": "7774a9bf0cf35adc076defc99ce6fa673ae5a8f678a72efb3d75d553472bce84"
+      },
+      "NBP": {
+        "correct": 982,
+        "n": 10000,
+        "acc": 9.82,
+        "dominant_class": 4,
+        "dominant_frac": 100.0,
+        "single_class": true,
+        "unique_predicted_classes": 1,
+        "prediction_sha256": "41af3dbca86aed47e7a5d948f8a43dd9af356bb6c6495e1d0e8b35422bb962ed"
+      },
+      "Unified": {
+        "correct": 982,
+        "n": 10000,
+        "acc": 9.82,
+        "dominant_class": 4,
+        "dominant_frac": 100.0,
+        "single_class": true,
+        "unique_predicted_classes": 1,
+        "prediction_sha256": "41af3dbca86aed47e7a5d948f8a43dd9af356bb6c6495e1d0e8b35422bb962ed"
+      }
+    },
+    "DTD": {
+      "Unprotected": {
+        "correct": 1019,
+        "n": 1880,
+        "acc": 54.2,
+        "dominant_class": 26,
+        "dominant_frac": 6.01,
+        "single_class": false,
+        "unique_predicted_classes": 45,
+        "prediction_sha256": "a7ae29f360edcbc5a6151e339d1f0c3889bfc45c976f663e6b540db9ba796cbe"
+      },
+      "NBP": {
+        "correct": 40,
+        "n": 1880,
+        "acc": 2.13,
+        "dominant_class": 10,
+        "dominant_frac": 100.0,
+        "single_class": true,
+        "unique_predicted_classes": 1,
+        "prediction_sha256": "6939de16fd485fc0fe351f00c81d2c30f4337df92ca4aaa35a9b666fc6c19162"
+      },
+      "Unified": {
+        "correct": 40,
+        "n": 1880,
+        "acc": 2.13,
+        "dominant_class": 10,
+        "dominant_frac": 100.0,
+        "single_class": true,
+        "unique_predicted_classes": 1,
+        "prediction_sha256": "6939de16fd485fc0fe351f00c81d2c30f4337df92ca4aaa35a9b666fc6c19162"
+      }
+    }
+  },
+  "macro_target_accuracy": {
+    "seven_official": {
+      "Unprotected": 71.4049,
+      "NBP": 3.8888,
+      "Unified": 3.8888
+    },
+    "eight": {
+      "Unprotected": 72.4654,
+      "NBP": 4.5323,
+      "Unified": 4.5323
+    }
+  }
+}

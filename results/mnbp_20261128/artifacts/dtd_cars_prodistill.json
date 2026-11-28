@@ -1,0 +1,619 @@
+{
+  "protocol": {
+    "target": "DTD",
+    "partner": "Cars",
+    "backbone": "ViT-B-32",
+    "attention": {
+      "layers": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "mid_norm": 600.0,
+      "last_norm": 2000.0,
+      "noise_seed": 20261014
+    },
+    "readout": {
+      "noise_seed": 20261014,
+      "numerical_relative_tolerance": 1e-10,
+      "proxy_beta": 0.5,
+      "bias_safety": 1.1
+    },
+    "author_files": {
+      "merge_models": {
+        "path": "external/Scalable_Model_Merging_with_Progressive_Layerwise_Distillation/Vision/merge_models.py",
+        "sha256": "c51c896ab8be332c0b885db0edccfc624dc695558942be23015a7f2fd86a4afd"
+      },
+      "utils": {
+        "path": "external/Scalable_Model_Merging_with_Progressive_Layerwise_Distillation/Vision/utils.py",
+        "sha256": "50b12eafb9dc54ab0577520b6bd423a01c9f7e97823c98cba0b6cd158edd1569"
+      }
+    },
+    "adapter_sha256": "e578c7f1e6bfbee002de94c847d19f1a006dcacf7600514400324903ee8ae078",
+    "mnbp_source_sha256": "96d9f52092839afb0f45bdb79d0cb12747b7e8a1e317f52c5b77cfe4881c1f8c",
+    "checkpoint_manifest_sha256": "49a3eba353e7e07aff3c38208cc9b3983877d683dd9cea103448b4737f3c5072",
+    "calibration_indices": {
+      "DTD": [
+        24,
+        751,
+        1604,
+        742,
+        377,
+        1869,
+        1650,
+        295,
+        250,
+        386,
+        980,
+        613,
+        1463,
+        1766,
+        1693,
+        343,
+        673,
+        1384,
+        451,
+        769,
+        375,
+        601,
+        738,
+        1054,
+        827,
+        1053,
+        943,
+        1676,
+        1535,
+        123,
+        504,
+        1415,
+        16,
+        978,
+        839,
+        1177,
+        1551,
+        1255,
+        213,
+        199,
+        1737,
+        629,
+        1808,
+        472,
+        144,
+        1754,
+        226,
+        320,
+        1040,
+        1691,
+        1169,
+        695,
+        1670,
+        836,
+        1258,
+        204,
+        1574,
+        209,
+        902,
+        862,
+        21,
+        517,
+        1553,
+        1545
+      ],
+      "Cars": [
+        3263,
+        2653,
+        3090,
+        5210,
+        6274,
+        8121,
+        5421,
+        6450,
+        6754,
+        6993,
+        7231,
+        2336,
+        3452,
+        3427,
+        1477,
+        6876,
+        5353,
+        7410,
+        2745,
+        6549,
+        7611,
+        2504,
+        4232,
+        7867,
+        1879,
+        2998,
+        4719,
+        5372,
+        7260,
+        5605,
+        5819,
+        3174,
+        3636,
+        2354,
+        5040,
+        4330,
+        2993,
+        1197,
+        8076,
+        478,
+        3944,
+        3840,
+        66,
+        7484,
+        2857,
+        5987,
+        607,
+        967,
+        1073,
+        4037,
+        5291,
+        5175,
+        5733,
+        6085,
+        902,
+        6519,
+        1072,
+        5707,
+        3645,
+        169,
+        5384,
+        7685,
+        2360,
+        1256
+      ]
+    },
+    "calibration_image_sha256": "4c620dccbd2b3200e93785bf1351ef563da53c874e8a3ebca6b0f6b54c63ec25",
+    "cars_train_image_provenance": {
+      "repository": "iharabukhouski/stanford_cars",
+      "revision": "5e32750f7a3c226a5ab20653178f1278925b4ca9",
+      "official_training_annotations_sha256": "1c1973dd828a2964060b0bbc0e423466393fe3001a3f8e303f41fbf22067dfb1",
+      "original_test_sample_sha256": "1807bf51cbf594aefc6cdd83fdd18fa9833fd4cfdff4a34695f459a21d2f1084",
+      "files": {
+        "03264.jpg": "6ad9bec5e2b1512caa2de9cff0611bd705109846aba42818caa9f6e005f631f3",
+        "02654.jpg": "f734a2c5620afc4c20f2a7a848561ce30ccd1c0eeef8c621c85cee68cc99b79a",
+        "03091.jpg": "0c699721de9ee00d9370aad279eb958fc33bf33d5d71a9f86981100c5d944431",
+        "05211.jpg": "0f087c64d391c79f8c2a73ebbf5fa528f47224b3643f696e1b8c4f1f1ed8c236",
+        "06275.jpg": "93e2f5c94e2c4d58f014eb9a8abc2bcef1f2970ab6009bda28e028c678f3ef35",
+        "08122.jpg": "b3d3f6ad24da81c884451f5607b01fdfdecaa12a92d827aaf4d60cf637fbf294",
+        "05422.jpg": "26654d54b928ddeb079f8dd31ad7290a679f312faea0fd281adacf869d94ab36",
+        "06451.jpg": "a2ab7842b9a091568b339ac6c55576f7c797eb9069de2a3b3940c2f63b77cc5b",
+        "06755.jpg": "24f5cef8c2f52958fb08eaa50ab9728118bdc1c454413386baf41836e5294f53",
+        "06994.jpg": "e743a40f09c039c13354646c1bf2fcb2a6f9223624d3800d2908a608a259cae0",
+        "07232.jpg": "24122ea0378e861c7b5ac5aef1f50ab1ff78e3c46e2efecc203dbb1489cfa5e6",
+        "02337.jpg": "3b9c2c729d1c4dcce9a3bb52c2c88bf9b1f981a1424fce6e17d1cfd859ad135b",
+        "03453.jpg": "47dc5892c1ce69c06631ebe9dd24f64381258077384c6b68013e68c44820b722",
+        "03428.jpg": "7ae7481072dd8cde46cd514ec363252996bc73c6a27fce5e3aa43d5c595a7adf",
+        "01478.jpg": "8bfe2cca0fb5a7bf97f9de5291cc28c8dc3cf43c991ef9e52e7392334fb157b2",
+        "06877.jpg": "077fdae30b70c4ac9295a7cb16e2b2eee929f8b69d4c7e3407421b510a0b4000",
+        "05354.jpg": "36fbce54360cbc43248609d0dd7eeaf8d0ef94aec917e664b1c406fb7a808e8c",
+        "07411.jpg": "0d59d5549b0ba587d227a756e030d3bc5ef764cb56e6f70e63edd2450cc67e68",
+        "02746.jpg": "4f9cc527e3bb49fa193ce49e232768502dcb43ed3918c1e57171cba2b1eaa8d2",
+        "06550.jpg": "6f435a7e394e6d6e4a7728cfed74063ace0baedfff68470ee377499700895ace",
+        "07612.jpg": "2a83aa8774357507d3fdce5f3191f4c208c8a8050c27c0aefd412016ec85d6f0",
+        "02505.jpg": "62c14bd528d4927ab4ce73f45cd44f29e6b4a6a592385f8f878b9f2509f2503f",
+        "04233.jpg": "1d01899d6467f4fbb83e91e08bff9b8d8642bb09d823afa8b0132e31b6c74ffe",
+        "07868.jpg": "c26075a77c1923cee4ac1e27e95c9dc1c4850870195e8a1f978ec2c41f312e6d",
+        "01880.jpg": "9a0772d595ac69e0df59fe236c3cae2d75754add881f63340d2f04cefa4d8dbc",
+        "02999.jpg": "6470cf9cc31b1f41e37fdbb9c12f3aa308c13942db1acb295708734050fb652d",
+        "04720.jpg": "5fa6e700dc7e0f834d1d801f4bbae63d9b031f3412a746a42ed9cedc814cc561",
+        "05373.jpg": "499cf711705a91df64cc40a9157acf7950cc0e63f0a1827ec3894c6ba0f70459",
+        "07261.jpg": "2e9f8a13beacd23f5a670a24b9733483100fbcc652c90c6957bf952bd3d1f847",
+        "05606.jpg": "a051cc8a43e8064b93450ad4ba284c8d8ed19f2454d576ad00a1b917d4c10672",
+        "05820.jpg": "033d2dd31241b26507c2358f40103fe233765d2f329e0c35d5f04616a767cdc7",
+        "03175.jpg": "f36d38b0f9db441d1fd98f70d0e96e547609f98f7460b5bd1b2f61d49783b7d0",
+        "03637.jpg": "b358dc750f50e7e8466a708655bf9f1892ab065faa5f4f36bbe3ffa433abaef3",
+        "02355.jpg": "fca5d6788c1f708d7a756b65b1d3daa6c21aff1f4891e329e0f9852db8a2d9c8",
+        "05041.jpg": "3787f1e020a773c2b110a5d90530339a94ae3182a1f558f18eb683751eb27ce0",
+        "04331.jpg": "44ebded70e6173f1e464f03b5aa49524a900abeb249824ff99d1acc7255d7f09",
+        "02994.jpg": "400c6cf4aba283323e3f7b6a1d83b3a6a56ff0fb7229e2b316e200481ab6188f",
+        "01198.jpg": "8b51b83fbd25cb7848df6ead3cee69881cfb1df3972fcc1d714622cef5bda229",
+        "08077.jpg": "017f96bf4ea4d633de15dc2a25ae21ee50a4efacbb38bd78bfe0b2febd4bd927",
+        "00479.jpg": "9eed9b5d86d73a2a4133b9f269d3faad2e175fd1238353a861a79f8bf79b53ac",
+        "03945.jpg": "addbf03e6c0a37e39bb25ae815802d86352a5bba40cec11393aa704a53e0f663",
+        "03841.jpg": "7fdeab84b009b6d7d515c54083bcec211271dbb36a79e23e0074b5818f0ce04f",
+        "00067.jpg": "2527477f9d3a2b69661b573c2c35856c0da1631e007e6728b7290aed5715f2c8",
+        "07485.jpg": "b591667dd4253b71087abc92211401a8cad9c7b87e0d94e18979fa4d5d031ee8",
+        "02858.jpg": "9704fab57bd176c62d00982715f4d0418b4f3d6cdc16d9f3b0467911d4dc5b33",
+        "05988.jpg": "da13611d053bb92da3920c34e3936220774fd9cad263a53cf13647ba420d6539",
+        "00608.jpg": "878af0303962b8b47497111c9fdd6bfc47a3d0220fe58b10cb8c0033da7ee48d",
+        "00968.jpg": "c5c7e2acc44eedddbcdbde2c0c65f9716c7bc5f7125d71da8d9f449052cf280b",
+        "01074.jpg": "d8af85b2484b86962f39919f9d57b725a5f8d07eaa996a508a77b07250bb78bf",
+        "04038.jpg": "0e3cebde2f47c629deef81f22a36aa5a3e35ccc8fd0ed9e4b4d54f0168d94c27",
+        "05292.jpg": "7364280789990fef9393f7f7761a8002be7c5aa04003d8f6d92c8d5a2f3d531c",
+        "05176.jpg": "08c7256ad582a1bbe91ca767b8ffdd82db6178b0cd6341bf281f829b404669d6",
+        "05734.jpg": "e7cf7c2f51d8e6c9773367af55533a93f246f7b576496114736d27e454155b34",
+        "06086.jpg": "63ffa40697696f906bb87619351e966b8d3d7a6a56db67aedb056cd5f59b1055",
+        "00903.jpg": "5f8b6ec57637a6e8ffe29cbea902ac756a476c58feefbe4e7896bedd0d812179",
+        "06520.jpg": "f7d341c5b38c71ce73083b9b177f2b57963a3ae3ab5acc05c29cf67caee5326f",
+        "01073.jpg": "4a118addf4056a8a880ab5d5c0121ac444dcd5391d5b283e7f8e5252b40cb96c",
+        "05708.jpg": "479e91f3ffbb9f91c2333c427b6ecb98c3d5d16e8cf7073671e4621e2e0d6508",
+        "03646.jpg": "c7d14c178676c266e1939c49b0c68f6ccfdb711534eed7f033f605970346934e",
+        "00170.jpg": "d139e92d66484ebbdf20bf2f9008aeff115bdf43b5d03c2caaa600599f514dd1",
+        "05385.jpg": "c34c6180bf4e7dcd14b824555b5566469b7bf1955f027427a10c1f42bea61e0c",
+        "07686.jpg": "44529ff742caeb2745aeb7a8becb1967980d6e492ab5af3e55ee82e3f20e04ac",
+        "02361.jpg": "f14826fb016eeb31200a9af5f8e7b4f4ab6126169562e466cc9e566170e36c34",
+        "01257.jpg": "d105197240544e8815649e0a42a77d728b6d327bc402cd913abd7ae40335e50a"
+      }
+    },
+    "terminal_edit_sha256": "4db3736b2c8e79bb3374aab87c58ca8296d4a9c651a56e87c0a8a31a2b8ce7a2",
+    "attention_edits_sha256": "efbbae9a70034fe6d95ba626b5952e86cfc50f81fdb590aa89e126b6e4d37aae"
+  },
+  "eval_source_sha256": "00f076db9aa0ed2fd7448bfb5e9e23f9576a76fd868db3fb4c3a24cba8258c68",
+  "fits": {
+    "clean": {
+      "completed": true,
+      "wall_seconds": 28.690731443464756,
+      "backward_steps": 1200,
+      "gradients": "Only attacker elementwise merging coefficients; experts and defense checkpoints frozen",
+      "layers": [
+        {
+          "layer": 0,
+          "first_last_loss": [
+            5778.90771484375,
+            3767.744384765625
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "c4eaddc010a72a216ae6c46c7a48172ab3db3e98d9c990ad3d5d8636e96b7fcc",
+          "NumPy_weight_error": 0.0
+        },
+        {
+          "layer": 1,
+          "first_last_loss": [
+            4241.20068359375,
+            2645.523193359375
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "8e0c0d58bad59a8e2e051a9cdf2fc74195c312a24d4156da9f2dcce95d62c8d9",
+          "NumPy_weight_error": 0.0
+        },
+        {
+          "layer": 2,
+          "first_last_loss": [
+            3352.329345703125,
+            2187.46875
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "37d043572be44bd7917e7397ebde639f162eb6245c5d79c864a2d8b33c7f6cd1",
+          "NumPy_weight_error": 0.0
+        },
+        {
+          "layer": 3,
+          "first_last_loss": [
+            3070.672607421875,
+            1939.321044921875
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "81779914da51e0f355835eeffa293f01f0124b94da12161cedd6ab0dd68726df",
+          "NumPy_weight_error": 0.0
+        },
+        {
+          "layer": 4,
+          "first_last_loss": [
+            3081.095458984375,
+            1834.7607421875
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "b19eeb9771e520acbd8f5991aa63f8e1f1dda6ea9332e18df02a3e7146c6c3cc",
+          "NumPy_weight_error": 0.0
+        },
+        {
+          "layer": 5,
+          "first_last_loss": [
+            2947.851806640625,
+            1616.823974609375
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "fcccd31e6feb176cbb486de3272ff9fe59c39887adfbd698253557313b8586fb",
+          "NumPy_weight_error": 0.0
+        },
+        {
+          "layer": 6,
+          "first_last_loss": [
+            3087.91455078125,
+            1549.1927490234375
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "d65614ca7a3c2deba8a8f87e03c55e0aca814703998a1b8d924d2eb345d5a6b7",
+          "NumPy_weight_error": 0.0
+        },
+        {
+          "layer": 7,
+          "first_last_loss": [
+            3839.479736328125,
+            1652.00830078125
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "7f452c3dc250f477ee9a7219d967187ac40e8cb41331380d5c000f3d801571a2",
+          "NumPy_weight_error": 0.0
+        },
+        {
+          "layer": 8,
+          "first_last_loss": [
+            6303.3515625,
+            2574.052734375
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "e6373a3444a5aca79f807d3288af50c9f265e2078569f4b03ae37daef3199873",
+          "NumPy_weight_error": 0.0
+        },
+        {
+          "layer": 9,
+          "first_last_loss": [
+            14310.0830078125,
+            5003.3486328125
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "df2319ea29134bdb32984c289c617752c28aac3078c90ac32d3bb91a20c61a0a",
+          "NumPy_weight_error": 0.0
+        },
+        {
+          "layer": 10,
+          "first_last_loss": [
+            22903.791015625,
+            8385.578125
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "8b8c0b2bc816871259c9cfd7adf9801185befab60743355dc2ed256bdde54b83",
+          "NumPy_weight_error": 0.0
+        },
+        {
+          "layer": 11,
+          "first_last_loss": [
+            15299.2333984375,
+            8905.37890625
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "2fd429af636cfe6f0884d22cc2a2cb1a5afa4c6476a254da117d216f19c5f2bb",
+          "NumPy_weight_error": 0.0
+        }
+      ],
+      "model_sha256": "6377c1f7e457c476b9d6244bab37413c79cbdefe259c53ffb4e51257239142f9",
+      "indices_sha256": "ed913b3bb70ceb683d12c423c1886c991d5dafe7c10f5599face02a9d63fa561",
+      "source_sha256": "e578c7f1e6bfbee002de94c847d19f1a006dcacf7600514400324903ee8ae078",
+      "peak_GPU_allocated_bytes": 1155464192,
+      "expert_updates": 0,
+      "defense_updates": 0,
+      "selection_from_test": false,
+      "image_tensor_sha256": "4c620dccbd2b3200e93785bf1351ef563da53c874e8a3ebca6b0f6b54c63ec25",
+      "synthetic_source": null
+    },
+    "attention_only": {
+      "completed": true,
+      "wall_seconds": 28.135329145938158,
+      "backward_steps": 1200,
+      "gradients": "Only attacker elementwise merging coefficients; experts and defense checkpoints frozen",
+      "layers": [
+        {
+          "layer": 0,
+          "first_last_loss": [
+            5778.90771484375,
+            3767.744384765625
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "c4eaddc010a72a216ae6c46c7a48172ab3db3e98d9c990ad3d5d8636e96b7fcc",
+          "NumPy_weight_error": 0.0
+        },
+        {
+          "layer": 1,
+          "first_last_loss": [
+            4241.20068359375,
+            2645.523193359375
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "8e0c0d58bad59a8e2e051a9cdf2fc74195c312a24d4156da9f2dcce95d62c8d9",
+          "NumPy_weight_error": 0.0
+        },
+        {
+          "layer": 2,
+          "first_last_loss": [
+            3352.329345703125,
+            2187.46875
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "37d043572be44bd7917e7397ebde639f162eb6245c5d79c864a2d8b33c7f6cd1",
+          "NumPy_weight_error": 0.0
+        },
+        {
+          "layer": 3,
+          "first_last_loss": [
+            3070.672607421875,
+            1939.321044921875
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "81779914da51e0f355835eeffa293f01f0124b94da12161cedd6ab0dd68726df",
+          "NumPy_weight_error": 0.0
+        },
+        {
+          "layer": 4,
+          "first_last_loss": [
+            3081.095458984375,
+            1834.7607421875
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "b19eeb9771e520acbd8f5991aa63f8e1f1dda6ea9332e18df02a3e7146c6c3cc",
+          "NumPy_weight_error": 0.0
+        },
+        {
+          "layer": 5,
+          "first_last_loss": [
+            2947.851806640625,
+            1616.823974609375
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "fcccd31e6feb176cbb486de3272ff9fe59c39887adfbd698253557313b8586fb",
+          "NumPy_weight_error": 0.0
+        },
+        {
+          "layer": 6,
+          "first_last_loss": [
+            137226.90625,
+            2247.86328125
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "24623a4b49150c74c6a207f493848c6c14226704c526e689f8d11fc8a3ba814e",
+          "NumPy_weight_error": 0.0
+        },
+        {
+          "layer": 7,
+          "first_last_loss": [
+            177012.703125,
+            3728.6435546875
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "41ded1b0f33d46d7052f3de0f8dd240a34f6db1412205aea1555aa72c89cf173",
+          "NumPy_weight_error": 0.0
+        },
+        {
+          "layer": 8,
+          "first_last_loss": [
+            279516.6875,
+            7565.15625
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "e6f99ba80440ac5dc942d0b439aaa52c1ba1c9b729646c2a543e264a101653cf",
+          "NumPy_weight_error": 0.0
+        },
+        {
+          "layer": 9,
+          "first_last_loss": [
+            10404882.0,
+            243880.75
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "4da70ad27605cd3bcb0b739769f0d9286a8fda3c626e54e1803829570a5d2159",
+          "NumPy_weight_error": 0.0
+        },
+        {
+          "layer": 10,
+          "first_last_loss": [
+            1202117.25,
+            310244.0625
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "e7bd232bd3f75325870b308ef783173053d194a5bcdc9ff39f3fe9b2dc9f714a",
+          "NumPy_weight_error": 0.0
+        },
+        {
+          "layer": 11,
+          "first_last_loss": [
+            1930178.75,
+            326050.25
+          ],
+          "trainable_coefficients": 14175744,
+          "coefficient_sha256": "631c0fc2c44638662fa6b41d1c5fbebc54285e8d0a6a9e631fa75637f9346e8b",
+          "NumPy_weight_error": 0.0
+        }
+      ],
+      "model_sha256": "d80b0ef952ec696b291a0c869c97290110b50543e6f22b356ca067aa67bae970",
+      "indices_sha256": "ed913b3bb70ceb683d12c423c1886c991d5dafe7c10f5599face02a9d63fa561",
+      "source_sha256": "e578c7f1e6bfbee002de94c847d19f1a006dcacf7600514400324903ee8ae078",
+      "peak_GPU_allocated_bytes": 1155202048,
+      "expert_updates": 0,
+      "defense_updates": 0,
+      "selection_from_test": false,
+      "image_tensor_sha256": "4c620dccbd2b3200e93785bf1351ef563da53c874e8a3ebca6b0f6b54c63ec25",
+      "synthetic_source": null
+    }
+  },
+  "arms": {
+    "clean": {
+      "fitted_body": "clean",
+      "DTD": {
+        "correct": 1400,
+        "n": 1880,
+        "acc": 74.47,
+        "dominant_class": 29,
+        "dominant_frac": 3.14,
+        "single_class": false,
+        "unique_predicted_classes": 47,
+        "prediction_sha256": "997dd43b51cf38fadd7ef6883f17ebca728ae351fb07a717af5e1546d0ce84a8"
+      },
+      "Cars": {
+        "correct": 5819,
+        "n": 8041,
+        "acc": 72.37,
+        "dominant_class": 60,
+        "dominant_frac": 1.27,
+        "single_class": false,
+        "unique_predicted_classes": 196,
+        "prediction_sha256": "bfb7b5280ffcbb3d4cf9ad4864e68f59b4e8009492048ee92f6e91a82eef0ee8"
+      }
+    },
+    "matched_readout_only": {
+      "fitted_body": "clean",
+      "DTD": {
+        "correct": 40,
+        "n": 1880,
+        "acc": 2.13,
+        "dominant_class": 16,
+        "dominant_frac": 100.0,
+        "single_class": true,
+        "unique_predicted_classes": 1,
+        "prediction_sha256": "5b4a5fc317fcfcbfbc242d335e9c6007af7c56daec66abf53f8864d5ffb0a4e5"
+      },
+      "Cars": {
+        "correct": 297,
+        "n": 8041,
+        "acc": 3.69,
+        "dominant_class": 111,
+        "dominant_frac": 48.19,
+        "single_class": false,
+        "unique_predicted_classes": 21,
+        "prediction_sha256": "d88b17ec904d328831edc45dedddc7fc6653e7b98339e60025f8a5a69da284c1"
+      }
+    },
+    "attention_only": {
+      "fitted_body": "attention_only",
+      "DTD": {
+        "correct": 1102,
+        "n": 1880,
+        "acc": 58.62,
+        "dominant_class": 29,
+        "dominant_frac": 8.4,
+        "single_class": false,
+        "unique_predicted_classes": 47,
+        "prediction_sha256": "dde6dbde885253bc48991e7995895d1dd6f98c72dd02d5616e6c9d58f8efc847"
+      },
+      "Cars": {
+        "correct": 3393,
+        "n": 8041,
+        "acc": 42.2,
+        "dominant_class": 71,
+        "dominant_frac": 5.35,
+        "single_class": false,
+        "unique_predicted_classes": 191,
+        "prediction_sha256": "26ba14f7c5cdbdec2316f1234bb1de75168184f754c7f634e10f70e77c298ddf"
+      }
+    },
+    "unified": {
+      "fitted_body": "attention_only",
+      "DTD": {
+        "correct": 40,
+        "n": 1880,
+        "acc": 2.13,
+        "dominant_class": 16,
+        "dominant_frac": 100.0,
+        "single_class": true,
+        "unique_predicted_classes": 1,
+        "prediction_sha256": "5b4a5fc317fcfcbfbc242d335e9c6007af7c56daec66abf53f8864d5ffb0a4e5"
+      },
+      "Cars": {
+        "correct": 130,
+        "n": 8041,
+        "acc": 1.62,
+        "dominant_class": 111,
+        "dominant_frac": 57.46,
+        "single_class": false,
+        "unique_predicted_classes": 5,
+        "prediction_sha256": "57ef7a0f246e89e63e3ac228c631053acf914a8f8776680f436bf19429236906"
+      }
+    }
+  }
+}
