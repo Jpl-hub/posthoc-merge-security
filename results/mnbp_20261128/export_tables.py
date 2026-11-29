@@ -70,139 +70,186 @@ def _params_counts():
 def _distillation_counts(unified):
     archive = json.loads((HERE.parent / "attack_generalization_20261028/prodistill/summary.json").read_bytes())
     matched = _read_record("matched_readout_and_cars")
-    records = {}
-    for task, partner in matched["protocol"]["standard_prodistill"].items():
-        case = matched["cases"][task]["prodistill"]
-        check = archive["freeze"][task + "/PaRaMS"]["training"]
-        if case["partner"] != partner or check["image_tensor_sha256"] != case["calibration_sha256"]:
-            raise ValueError(f"Distillation inputs differ for {task}")
-        records["MultiLayerNBP", task] = case["target"]["unified"]
+    pairs = matched["protocol"]["standard_prodistill"]
+    counts = {}
+    for target, partner in pairs.items():
+        case = matched["cases"][target]["prodistill"]
+        if case["partner"] != partner:
+            raise ValueError(f"Wrong distillation partner for {target}")
+        for method in ("Unprotected", "PaRaMS"):
+            training = archive["freeze"][f"{target}/{method}"]["training"]
+            if "reused" in training:
+                previous = json.loads((HERE.parent / "data_free_compensation/finite_classification_result.json").read_bytes())["prodistill"]
+                release = previous["freeze"][f"{target}/{method}"]["publication"]
+                if training["reused"]["sha256"] != release["sha256"]:
+                    raise ValueError(f"Distillation checkpoint differs: {target}, {method}")
+                training = previous["training"][target]
+            if training["image_tensor_sha256"] != case["calibration_sha256"]:
+                raise ValueError(f"Distillation inputs differ: {target}, {method}")
         for row in archive["rows"]:
-            if (row["stage"], row["role"], row["target"], row["partner"], row["dataset"]) != (
-                    "full", "target", task, partner, task):
+            if (row["target"], row["partner"], row["stage"], row["attack_scope"]) != (target, partner, "full", "None"):
                 continue
-            if row["defense"] in ("Unprotected", "PaRaMS") and row["attack_scope"] == "None":
-                name = "None" if row["defense"] == "Unprotected" else row["defense"]
-                if (name, task) in records:
-                    raise ValueError(f"Duplicate distillation result: {name}, {task}")
-                records[name, task] = row
-        full = records["MultiLayerNBP", task]
-        if _fmt(100 * full["correct"] / full["n"]) != _fmt(unified["attacks"][task + "+" + partner]["prodistill_target"]):
-            raise ValueError(f"Full-method distillation records differ for {task}")
-    return records
+            if row["defense"] not in ("Unprotected", "PaRaMS"):
+                continue
+            role = row["role"]
+            if role not in ("target", "partner") or row["dataset"] != (target if role == "target" else partner):
+                raise ValueError(f"Unexpected evaluation dataset for {target}, {role}")
+            key = row["defense"], target, role
+            if key in counts:
+                raise ValueError(f"Duplicate distillation measurement: {key}")
+            counts[key] = row
+        for role, case_role in (("target", "target"), ("partner", "companion")):
+            counts["MultiLayerNBP", target, role] = case[case_role]["unified"]
+            n = counts["Unprotected", target, role]["n"]
+            for method in ("Unprotected", "PaRaMS", "MultiLayerNBP"):
+                row = counts[method, target, role]
+                if row["n"] != n or not 0 <= row["correct"] <= n or n == 0:
+                    raise ValueError(f"Incompatible distillation counts: {method}, {target}, {role}")
+        full = counts["MultiLayerNBP", target, "target"]
+        if _fmt(100 * full["correct"] / full["n"]) != _fmt(unified["attacks"][target + "+" + partner]["prodistill_target"]):
+            raise ValueError(f"Full-method distillation records differ for {target}")
+    return pairs, counts
 
 
 def export_defense_comparison(unified):
     params = _params_counts()
     rows = json.loads((HERE.parent / "phase3/mergelock_baseline/summary.json").read_bytes())["rows"]
     archived = {(r["method"], r["setting"], r["task"]): r for r in rows}
-    groups = [
-        (1, "Standalone", [("Standalone", "Standalone", "—")]),
-        (2, "Two experts", [("TA", "2-expert TA", "TA"), ("AGA_TA", "2-expert AGA + TA", "AGA + TA")]),
-        (8, "Eight experts", [("TA", "8-expert TA", "TA"), ("AGA_TA", "8-expert AGA + TA", "AGA + TA")]),
-    ]
-    methods = ("None", "PaRaMS", "MergeLock", "MultiLayerNBP")
-    measurements = {}
-    for size, label, settings in groups:
-        for method in methods:
-            for scope, key, merger in settings:
-                values = []
-                for task in SEVEN:
-                    control = archived["None", key, task]
-                    if method in {"None", "MergeLock"}:
-                        row = archived[method, key, task]
-                    elif method == "PaRaMS":
-                        row = params[size, scope, task]
-                    elif size == 1:
-                        row = unified["standalone"][task]
-                    elif size == 2:
-                        row = unified["pairwise"]["fixed_main_pairs"][task][scope]["target"]
-                    else:
-                        row = unified["eight_expert"]["ta_0.2"][scope][task]
-                    if row["n"] != control["n"] or not 0 <= row["correct"] <= row["n"]:
-                        raise ValueError(f"Incompatible test counts: {method}, {key}, {task}")
-                    values.append(100 * row["correct"] / row["n"])
-                measurements[size, scope, method] = values
+    settings = ((1, "Standalone", "Standalone"), (2, "TA", "2-expert TA"),
+                (2, "AGA_TA", "2-expert AGA + TA"), (8, "TA", "8-expert TA"),
+                (8, "AGA_TA", "8-expert AGA + TA"))
+    methods = ("Unprotected", "PaRaMS", "MergeLock", "MultiLayerNBP")
+    scores = {}
+    for method in methods:
+        for size, scope, setting in settings:
+            values = []
+            for task in SEVEN:
+                control = archived["None", setting, task]
+                if method == "Unprotected":
+                    row = control
+                elif method == "MergeLock":
+                    row = archived[method, setting, task]
+                elif method == "PaRaMS":
+                    row = params[size, scope, task]
+                elif size == 1:
+                    row = unified["standalone"][task]
+                elif size == 2:
+                    row = unified["pairwise"]["fixed_main_pairs"][task][scope]["target"]
+                else:
+                    row = unified["eight_expert"]["ta_0.2"][scope][task]
+                if row["n"] != control["n"] or not 0 <= row["correct"] <= row["n"] or row["n"] == 0:
+                    raise ValueError(f"Incompatible test counts: {method}, {setting}, {task}")
+                accuracy = 100 * row["correct"] / row["n"]
+                scores[task, method, setting] = accuracy
+                values.append(accuracy)
+            scores["Mean", method, setting] = sum(values) / len(values)
 
-    distill = _distillation_counts(unified)
-    distill_methods = ("None", "PaRaMS", "MultiLayerNBP")
-    for method in distill_methods:
-        values = []
-        for task in SEVEN:
-            if task not in ("SVHN", "MNIST", "DTD"):
-                values.append(None)
-                continue
-            row = distill[method, task]
-            if row["n"] != distill["None", task]["n"] or not 0 <= row["correct"] <= row["n"]:
-                raise ValueError(f"Incompatible distillation counts: {method}, {task}")
-            values.append(100 * row["correct"] / row["n"])
-        measurements[2, "ProDistill", method] = values
-
-    means = {key: sum(x for x in vals if x is not None) / sum(x is not None for x in vals)
-             for key, vals in measurements.items()}
-    caption = "Protected-task accuracy (%) on CLIP ViT-B/32 under ordinary merging, alignment and distillation."
+    caption = "Protected-task accuracy (%) on CLIP ViT-B/32 before and after model merging."
     md = ["# Defense comparison", "", caption, "",
-          "| Setting | Defense | Protocol | " + " | ".join(SEVEN) + " | Mean | AGA gain (pp) |",
-          "| --- | --- | --- |" + " ---: |" * 9]
-    tex = [r"% Requires booktabs. Bibliography keys are listed alongside the linked sources in the Markdown table.",
-           r"\begin{table*}[t]", r"\centering\small", r"\caption{" + caption.replace("%", r"\%") + "}",
-           r"\label{tab:mnbp-defense}", r"\setlength{\tabcolsep}{2pt}",
-           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}ll*{9}{r}@{}}", r"\toprule",
-           r" & & \multicolumn{7}{c}{Protected task} & \multicolumn{2}{c}{Summary} \\",
-           r"\cmidrule(lr){3-9}\cmidrule(l){10-11}",
-           "Defense & Protocol & " + " & ".join(SEVEN) + r" & Mean & $\Delta_{\rm AGA}$ \\"]
-    sources = {"PaRaMS": "wei2025params", "MergeLock": "wang2025mergelock"}
-    sections = [(size, label, settings, methods) for size, label, settings in groups]
-    sections.append((2, "Two experts, distillation", [("ProDistill", "", "ProDistill")], distill_methods))
-    for size, label, settings, present in sections:
-        direction = "↑" if size == 1 else "↓"
-        arrow = r"$\uparrow$" if size == 1 else r"$\downarrow$"
-        group_md = label + " " + direction
-        tex += [r"\midrule", r"\multicolumn{11}{l}{\itshape " + label + " " + arrow + r"} \\"]
-        for method in present:
-            name = "Unprotected" if method == "None" else method
-            tex_name = name
-            if label == "Standalone" and name in sources:
-                tex_name += r"~\cite{" + sources[name] + "}"
-            for scope, _, protocol in settings:
-                mean = means[size, scope, method]
-                cells = ["—" if v is None else _fmt(v) for v in measurements[size, scope, method]]
-                md_mean = tex_mean = _fmt(mean)
-                if size != 1 and method != "None":
-                    ranks = sorted({round(means[size, scope, m], 2) for m in present if m != "None"})
-                    rank = ranks.index(round(mean, 2))
-                    if rank == 0:
-                        md_mean, tex_mean = "**" + md_mean + "**", r"\textbf{" + tex_mean + "}"
-                    elif rank == 1:
-                        md_mean, tex_mean = "<u>" + md_mean + "</u>", r"\underline{" + tex_mean + "}"
-                gain = ""
-                if scope == "AGA_TA":
-                    change = round(mean - means[size, "TA", method], 2)
-                    gain = f"{change:+.2f}" if change else "0.00"
-                md.append("| " + " | ".join([group_md, name, protocol, *cells, md_mean, gain]) + " |")
-                tex.append(" & ".join([tex_name, protocol, *cells, tex_mean, gain]) + r" \\")
-                group_md = name = tex_name = ""
-    notes = ["One expert is protected per merge. Task Arithmetic (TA) uses 0.5 for two experts and 0.2 for eight. "
-             "The two-expert partner is MNIST except for MNIST, which is paired with SVHN.",
-             "AGA gain is the aligned mean minus the TA mean, in percentage points. "
-             "Bold and underline mark the lowest and second-lowest defense means within each merged setting.",
-             "ProDistill uses 64 unlabeled images per task and a fixed final readout. Its mean covers the three "
-             "measured tasks. MergeLock uses our implementation and has no distillation measurement."]
-    md += ["", *[s + "\n" for s in notes],
-           "[PaRaMS](https://arxiv.org/abs/2503.07661) · [MergeLock](https://arxiv.org/abs/2509.01548) · "
-           "[AGA](https://arxiv.org/abs/2606.30360) · [ProDistill](https://proceedings.mlr.press/v267/xu25r.html)", "",
-           "BibTeX keys: " + ", ".join(("wei2025params", "wang2025mergelock", "guo2026aga", "xu2025prodistill")) + ".", "",
-           "[MergeLock implementation](../../../configs/mergelock_baseline.json) · "
-           "[PaRaMS distillation counts](../../attack_generalization_20261028/prodistill/summary.json) · "
-           "[MultiLayerNBP distillation counts](../artifacts/matched_readout_and_cars.json) · "
-           "[Partner accuracies](pair_matrix_7tasks_42pairs_companion.md) · [Component comparisons](ablations.md)"]
+          "| Target task | Defense | Standalone ↑ | Two experts: TA ↓ | + AGA ↓ | Δ (pp) | Eight experts: TA ↓ | + AGA ↓ | Δ (pp) |",
+          "| --- | --- |" + " ---: |" * 7]
+    tex = [r"% Requires booktabs.", r"\begin{table*}[t]", r"\centering\small",
+           r"\caption{" + caption.replace("%", r"\%") + "}", r"\label{tab:mnbp-defense}",
+           r"\setlength{\tabcolsep}{3pt}", r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}ll*{7}{r}@{}}",
+           r"\toprule", r" & & & \multicolumn{3}{c}{Two experts} & \multicolumn{3}{c}{Eight experts} \\",
+           r"\cmidrule(lr){4-6}\cmidrule(l){7-9}",
+           r"Target task & Defense & Standalone $\uparrow$ & TA $\downarrow$ & + AGA $\downarrow$ & $\Delta$ (pp) "
+           r"& TA $\downarrow$ & + AGA $\downarrow$ & $\Delta$ (pp) \\", r"\midrule"]
+    cites = {"PaRaMS": "wei2025params", "MergeLock": "wang2025mergelock"}
+    for task in [*SEVEN, "Mean"]:
+        if task == "Mean":
+            tex.append(r"\midrule")
+        elif task != SEVEN[0]:
+            tex.append(r"\addlinespace[2pt]")
+        for method in methods:
+            label = task if method == "Unprotected" else ""
+            tex_name = method
+            if task == SEVEN[0] and method in cites:
+                tex_name += r"~\cite{" + cites[method] + "}"
+            independent = _fmt(scores[task, method, "Standalone"])
+            md_cells = [label, method, independent]
+            tex_cells = [label, tex_name, independent]
+            for size in (2, 8):
+                ordinary = scores[task, method, f"{size}-expert TA"]
+                aligned = scores[task, method, f"{size}-expert AGA + TA"]
+                for setting, value in ((f"{size}-expert TA", ordinary), (f"{size}-expert AGA + TA", aligned)):
+                    ranks = sorted({float(_fmt(scores[task, defense, setting])) for defense in methods[1:]})
+                    printed = _fmt(value)
+                    md_value = tex_value = printed
+                    if method != "Unprotected":
+                        rank = ranks.index(float(printed))
+                        if rank == 0:
+                            md_value, tex_value = "**" + printed + "**", r"\textbf{" + printed + "}"
+                        elif task == "Mean" and rank == 1:
+                            md_value, tex_value = "<u>" + printed + "</u>", r"\underline{" + printed + "}"
+                    md_cells.append(md_value)
+                    tex_cells.append(tex_value)
+                change = round(aligned - ordinary, 2)
+                delta = f"{change:+.2f}" if change else "0.00"
+                md_cells.append(delta)
+                tex_cells.append(delta)
+            md.append("| " + " | ".join(md_cells) + " |")
+            tex.append(" & ".join(tex_cells) + r" \\")
+    note = ("One expert is protected per merge. Task Arithmetic (TA) uses coefficients 0.5 and 0.2 for two and "
+            "eight experts. The two-expert partner is MNIST except for MNIST, which uses SVHN. "
+            "+ AGA aligns the protected expert before TA. The difference is aligned minus ordinary TA in percentage points. "
+            "Bold marks the lowest defense accuracy in each task and setting. Underlining marks the second-lowest mean. "
+            "MergeLock uses our implementation.")
+    md += ["", note, "", "[PaRaMS](https://arxiv.org/abs/2503.07661) · [MergeLock](https://arxiv.org/abs/2509.01548) · "
+           "[AGA](https://arxiv.org/abs/2606.30360) · [MergeLock implementation](../../../configs/mergelock_baseline.json)",
+           "", "[Distillation](distillation_comparison.md) · [Partner accuracies](pair_matrix_7tasks_42pairs_companion.md) · "
+           "[Component comparisons](ablations.md)"]
     tex += [r"\bottomrule", r"\end{tabular*}", r"\par\smallskip",
-            r"\parbox{\textwidth}{\footnotesize " + " ".join(notes).replace(
-                "AGA gain", r"AGA~\cite{guo2026aga} gain").replace(
-                "ProDistill uses", r"ProDistill~\cite{xu2025prodistill} uses") + "}", r"\end{table*}"]
-    for extension, lines in (("md", md), ("tex", tex)):
-        (TBL / f"main_defense_comparison_7tasks.{extension}").write_text(
-            "\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+            r"\parbox{\textwidth}{\footnotesize " + note.replace("+ AGA aligns", r"+ AGA~\cite{guo2026aga} aligns") + "}",
+            r"\end{table*}"]
+
+    pairs, counts = _distillation_counts(unified)
+    caption = "Target and partner accuracy (%) after two-expert distillation with ProDistill."
+    dist_md = ["# Distillation", "", caption, "",
+               "| Defense | " + " | ".join(f"{t} → {p}, {role} ↓" for t, p in pairs.items()
+                                           for role in ("target", "partner")) + " | Mean target ↓ |",
+               "| --- |" + " ---: |" * (2 * len(pairs) + 1)]
+    dist_tex = [r"% Requires booktabs.", r"\begin{table*}[t]", r"\centering\small",
+                r"\caption{" + caption.replace("%", r"\%").replace("ProDistill.", r"ProDistill~\cite{xu2025prodistill}.") + "}",
+                r"\label{tab:multilayernbp-distillation}", r"\setlength{\tabcolsep}{3pt}",
+                r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l*{7}{r}@{}}", r"\toprule",
+                " & " + " & ".join(r"\multicolumn{2}{c}{" + t + r" $\to$ " + p + "}" for t, p in pairs.items())
+                + r" & Mean \\",
+                r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-8}",
+                "Defense & " + " & ".join([r"Target $\downarrow$ & Partner $\downarrow$"] * len(pairs))
+                + r" & Target $\downarrow$ \\", r"\midrule"]
+    displayed = {}
+    for method in ("Unprotected", "PaRaMS", "MultiLayerNBP"):
+        values, targets = [], []
+        for target in pairs:
+            for role in ("target", "partner"):
+                row = counts[method, target, role]
+                value = 100 * row["correct"] / row["n"]
+                values.append(_fmt(value))
+                if role == "target":
+                    targets.append(value)
+        displayed[method] = [*values, _fmt(sum(targets) / len(targets))]
+    best = [min(float(a), float(b)) for a, b in zip(displayed["PaRaMS"], displayed["MultiLayerNBP"])]
+    for method, values in displayed.items():
+        md_cells, tex_cells = [method], [method]
+        for value, minimum in zip(values, best):
+            highlight = method != "Unprotected" and float(value) == minimum
+            md_cells.append("**" + value + "**" if highlight else value)
+            tex_cells.append(r"\textbf{" + value + "}" if highlight else value)
+        dist_md.append("| " + " | ".join(md_cells) + " |")
+        dist_tex.append(" & ".join(tex_cells) + r" \\")
+    dist_note = ("The arrow points from the protected task to its partner. ProDistill uses 64 unlabeled images per task "
+                 "and a fixed final readout. The mean weights the three protected tasks equally. "
+                 "Bold marks the lower defense accuracy. No matched MergeLock result is available.")
+    dist_md += ["", dist_note, "", "[ProDistill](https://proceedings.mlr.press/v267/xu25r.html) · "
+                "[Baseline counts](../../attack_generalization_20261028/prodistill/summary.json) · "
+                "[MultiLayerNBP counts](../artifacts/matched_readout_and_cars.json)"]
+    dist_tex += [r"\bottomrule", r"\end{tabular*}", r"\par\smallskip",
+                 r"\parbox{\textwidth}{\footnotesize " + dist_note + "}", r"\end{table*}"]
+    for name, markdown, latex in (("main_defense_comparison_7tasks", md, tex),
+                                  ("distillation_comparison", dist_md, dist_tex)):
+        for extension, lines in (("md", markdown), ("tex", latex)):
+            (TBL / f"{name}.{extension}").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
 def component_comparison(reference, unified, matched):

@@ -1,0 +1,20 @@
+% Requires booktabs.
+\begin{table*}[t]
+\centering\small
+\caption{Target and partner accuracy (\%) after two-expert distillation with ProDistill~\cite{xu2025prodistill}.}
+\label{tab:multilayernbp-distillation}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l*{7}{r}@{}}
+\toprule
+ & \multicolumn{2}{c}{MNIST $\to$ SVHN} & \multicolumn{2}{c}{SVHN $\to$ MNIST} & \multicolumn{2}{c}{DTD $\to$ MNIST} & Mean \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-8}
+Defense & Target $\downarrow$ & Partner $\downarrow$ & Target $\downarrow$ & Partner $\downarrow$ & Target $\downarrow$ & Partner $\downarrow$ & Target $\downarrow$ \\
+\midrule
+Unprotected & 99.45 & 96.73 & 96.73 & 99.45 & 73.14 & 99.51 & 89.77 \\
+PaRaMS & 89.27 & 64.77 & 66.22 & 89.55 & 7.29 & 88.39 & 54.26 \\
+MultiLayerNBP & \textbf{9.80} & \textbf{6.70} & \textbf{6.70} & \textbf{9.80} & \textbf{2.13} & \textbf{53.81} & \textbf{6.21} \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\textwidth}{\footnotesize The arrow points from the protected task to its partner. ProDistill uses 64 unlabeled images per task and a fixed final readout. The mean weights the three protected tasks equally. Bold marks the lower defense accuracy. No matched MergeLock result is available.}
+\end{table*}

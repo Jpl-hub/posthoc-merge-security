@@ -9,6 +9,7 @@ MultiLayerNBP changes paired value and output biases in six CLIP attention block
 | Question | Record |
 | --- | --- |
 | How does MultiLayerNBP compare with PaRaMS and MergeLock? | [Seven-task defense comparison](tables/main_defense_comparison_7tasks.md) · [LaTeX table](tables/main_defense_comparison_7tasks.tex) |
+| What remains after distillation on three matched task pairs? | [Target and companion accuracy](tables/distillation_comparison.md) · [LaTeX table](tables/distillation_comparison.tex) |
 | What changes when attention biases are also protected? | [56-pair comparison and three pairs with matched terminal biases](tables/ablations.md) · [LaTeX table](tables/component_comparison.tex) |
 | How does each expert behave with every partner? | [Protected task](tables/pair_matrix_8tasks_56pairs_target.md) · [Companion](tables/pair_matrix_8tasks_56pairs_companion.md) |
 | What changes with the merging rule or backbone? | [Fixed partners and eight-expert TA](tables/main_comparison_8tasks.md) · [Other two-expert merging rules](tables/fusion_rules_8tasks.md) · [Eight-expert TIES](artifacts/eight_expert_ties.json) · [ViT-B/16](tables/backbone_vit_b16.md) |
@@ -19,7 +20,7 @@ The eight-task results include the 2,700-image EuroSAT community test split. The
 
 ## Reproduce
 
-From the repository root, regenerate the eleven Markdown tables from the archived JSON records with the Python standard library:
+From the repository root, regenerate the Markdown and LaTeX tables from the archived JSON records with the Python standard library:
 
 ```bash
 python results/mnbp_20261128/export_tables.py
