@@ -30,13 +30,3 @@ Protocol sources and local variants:
 | DTD+MNIST | Attention only | 2.13 | 2.13 (0.1) | 55.27 | 2.13 | 2.13 | 2.13 | 3.19 | 2.13 | 2.13 | 2.13 | 11.38 | 7.18 |
 | DTD+MNIST | HNBP (Weight+Bias) | 2.13 | 2.13 (0.1) | 62.93 | 2.13 | 2.13 | 2.13 | 3.19 | 2.13 | 2.13 | 2.13 | 11.38 | 7.18 |
 | DTD+MNIST | **MultiLayerNBP** | 2.13 | 2.13 (0.2) | **2.13** | 2.13 | 2.13 | 2.13 | 2.13 | 2.13 | 2.13 | 2.13 | 11.38 | 8.19 |
-
-## Combined recovery on three fixed pairs
-
-Protected-task accuracy (%) for MultiLayerNBP after the local terminal-bias projection and ProDistill.
-
-| Protected task | Partner | Accuracy (%) |
-| --- | --- | ---: |
-| MNIST | SVHN | 99.18 |
-| SVHN | MNIST | 95.12 |
-| DTD | MNIST | 55.27 |

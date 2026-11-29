@@ -28,6 +28,86 @@ def _read_record(stem: str) -> dict:
     return json.loads((ART / f"{stem}.json").read_text(encoding="utf-8"))
 
 
+def _params_counts():
+    results = HERE.parent
+    params = results / "params_reference"
+    phase3 = results / "phase3"
+    eight = phase3 / "bias_weight_only/eight_expert"
+    records = {}
+
+    def read(path):
+        return json.loads(path.read_bytes())
+
+    def collect(size, task, method, scope, dataset, row):
+        if method not in {"PaRaMS", f"PaRaMS_{task}"} or dataset != task or scope not in {"None", "Protected expert"}:
+            return
+        key = size, ("TA" if scope == "None" else "AGA_TA"), task
+        if key in records:
+            raise ValueError(f"Duplicate PaRaMS measurement: {key}")
+        records[key] = row
+
+    pairs = {r["target"]: r["rows"] for r in read(eight / "remaining_pairs_result.json")["records"]}
+    pairs["MNIST"] = read(phase3 / "results.json")
+    for task, folder in [("SVHN", "01_SVHN_MNIST"), ("DTD", "00_DTD_MNIST")]:
+        pairs[task] = read(params / "other_tasks/evaluation/full" / folder / "results.json")
+    for task, rows in pairs.items():
+        partner = "SVHN" if task == "MNIST" else "MNIST"
+        for row in rows:
+            if row["merger"] == "TA" and row.get("target", task) == task and row.get("partner", partner) == partner:
+                collect(2, task, row["defense"], row["attack_scope"], row["dataset"], row)
+    for row in read(params / "eight_expert/summary.json")["independent_statistics"]:
+        task, method, scope, dataset = row["key"].split("/")
+        collect(8, task, method, scope, dataset, row)
+    for row in read(eight / "extension/results.json"):
+        collect(8, row["target"], row["defense"], row["attack_scope"], row["dataset"], row)
+    return records
+
+
+def export_defense_comparison(pairwise, eight, unified):
+    params = _params_counts()
+    rows = json.loads((HERE.parent / "phase3/mergelock_baseline/summary.json").read_bytes())["rows"]
+    archived = {(r["method"], r["setting"], r["task"]): r for r in rows}
+    lines = [
+        "# Defense comparison on seven CLIP ViT-B/32 tasks\n",
+        "Protected-task accuracy (%). The seven task columns show AGA + Task Arithmetic (TA). "
+        "Means weight each task equally. Lower merged accuracy indicates stronger protection.\n",
+        "| Experts | Defense | TA mean | " + " | ".join(SEVEN) + " | AGA + TA mean |",
+        "| ---: | --- | ---: | " + " | ".join("---:" for _ in SEVEN) + " | ---: |",
+    ]
+    for size in (2, 8):
+        for method in ("None", "PaRaMS", "MergeLock", "NBP", "MNBP"):
+            scores = {}
+            for scope, setting in (("TA", "TA"), ("AGA_TA", "AGA + TA")):
+                values = []
+                for task in SEVEN:
+                    key = f"{size}-expert {setting}"
+                    control = archived["None", key, task]
+                    if method in {"None", "MergeLock"}:
+                        row = archived[method, key, task]
+                    elif method == "PaRaMS":
+                        row = params[size, scope, task]
+                    elif method == "NBP":
+                        row = (pairwise["fixed_main_pairs"][task][scope]["NBP"]["target"] if size == 2
+                               else eight["ta_0.2"][scope]["NBP"][task])
+                    else:
+                        row = (unified["pairwise"]["fixed_main_pairs"][task][scope]["target"] if size == 2
+                               else unified["eight_expert"]["ta_0.2"][scope][task])
+                    if row["n"] != control["n"] or not 0 <= row["correct"] <= row["n"]:
+                        raise ValueError(f"Incompatible test counts: {method}, {key}, {task}")
+                    values.append(100 * row["correct"] / row["n"])
+                scores[scope] = values
+            aligned = scores["AGA_TA"]
+            cells = [sum(scores["TA"]) / len(SEVEN), *aligned, sum(aligned) / len(SEVEN)]
+            lines.append(f"| {size} | {method} | " + " | ".join(map(_fmt, cells)) + " |")
+    lines += ["", "Two experts: coefficient 0.5, with MNIST as companion except for MNIST, which uses SVHN. "
+              "Eight experts: coefficient 0.2, with one protected expert per run. AGA aligns that expert only.",
+              "", "PaRaMS uses its author-default transformation. MergeLock uses the "
+              "[documented local implementation](../../../configs/mergelock_baseline.json). "
+              "NBP is the terminal-only reference. "
+              "[Standalone results](main_comparison_7tasks.md) · [All seven-task partner pairs](pair_matrix_7tasks_42pairs_companion.md)."]
+    (TBL / "main_defense_comparison_7tasks.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+
 def export_all():
     s1 = _read_record("stage1_standalone")
     s2_full = _read_record("stage2_pairwise")
@@ -37,6 +117,7 @@ def export_all():
     s6 = _read_record("stage6_attacks_and_ablations")
     uni = _read_record("unified_mnbp_closure")
     TBL.mkdir(parents=True, exist_ok=True)
+    export_defense_comparison(s2_full, s3, uni)
 
     base_methods = [("Unprotected", "None"), ("NBP", "NBP"), ("MNBP", "Attention only")]
 
@@ -192,19 +273,6 @@ def export_all():
             f"{_fmt(r['attn_colspace_proj_AGATA05_target'])} | {_fmt(r['expert_proj_transplant_AGATA05_target'])} | "
             f"{_fmt(r['feature_centering_AGATA05']['target_acc'])} | {_fmt(r['noise64_calibration_AGATA05_target'])} |"
         )
-    lines.extend([
-        "",
-        "## Combined recovery on three fixed pairs",
-        "",
-        "Protected-task accuracy (%) for MultiLayerNBP after the local terminal-bias projection and ProDistill.",
-        "",
-        "| Protected task | Partner | Accuracy (%) |",
-        "| --- | --- | ---: |",
-    ])
-    for pair in ("MNIST+SVHN", "SVHN+MNIST", "DTD+MNIST"):
-        target, partner = pair.split("+")
-        accuracy = uni["attacks"][pair]["prodistill_after_bias_proj_target"]
-        lines.append(f"| {target} | {partner} | {_fmt(accuracy)} |")
     (TBL / "adaptive_attacks.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
     # 6. Ablation tables

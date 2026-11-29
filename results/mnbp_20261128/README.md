@@ -8,16 +8,17 @@ MultiLayerNBP changes paired value and output biases in six CLIP attention block
 
 | Question | Record |
 | --- | --- |
+| How does MNBP compare with PaRaMS, MergeLock and the terminal-only reference? | [Seven-task defense comparison](tables/main_defense_comparison_7tasks.md) |
 | How does each expert behave with every partner? | [Protected task](tables/pair_matrix_8tasks_56pairs_target.md) · [Companion](tables/pair_matrix_8tasks_56pairs_companion.md) |
 | What changes with the merging rule or backbone? | [Fixed partners and eight-expert TA](tables/main_comparison_8tasks.md) · [Other two-expert merging rules](tables/fusion_rules_8tasks.md) · [Eight-expert TIES](artifacts/eight_expert_ties.json) · [ViT-B/16](tables/backbone_vit_b16.md) |
-| What does each component contribute? | [Identical terminal bias with and without attention edits](artifacts/matched_readout_and_cars.json) · [DTD–Cars ProDistill](artifacts/dtd_cars_prodistill.json) |
-| Which recovery protocols were evaluated? | [Three ordered pairs](tables/adaptive_attacks.md) |
+| What does each component contribute? | [Identical terminal bias with and without attention edits](artifacts/matched_readout_and_cars.json) · [One, six and twelve blocks at the same attention budget](artifacts/fixed_budget_depth.json) · [DTD–Cars ProDistill](artifacts/dtd_cars_prodistill.json) |
+| How does each individual recovery protocol affect target accuracy? | [Three ordered pairs](tables/adaptive_attacks.md) |
 
 The eight-task results include the 2,700-image EuroSAT community test split. The [seven-task matrix](tables/pair_matrix_7tasks_42pairs_target.md) omits EuroSAT. Its 42 pairs are a subset of the 56 above. Each row in the fixed-partner comparison uses one partner per target.
 
 ## Reproduce
 
-From the repository root, regenerate the ten Markdown tables from the archived JSON records with the Python standard library:
+From the repository root, regenerate the eleven Markdown tables from the archived JSON records with the Python standard library:
 
 ```bash
 python results/mnbp_20261128/export_tables.py
@@ -41,3 +42,5 @@ protected = apply_edits(expert, edits)
 ```
 
 The [constructor](mnbp.py) calls the existing NBP implementation for the terminal bias. Historical records retain their original method keys. `MNBP` in the stage files and `construct_mnbp` denote the attention-only ablation; `Unified`, `unified` and `construct_unified_mnbp` denote the full method. The [eight-expert TIES driver](eight_expert_ties.py) and [DTD–Cars ProDistill driver](dtd_cars_prodistill.py) use the GPU environment, datasets and pinned upstream implementations. ProDistill uses 64 training images per task during merging.
+
+The [depth comparison](fixed_budget_depth.py) uses the same terminal bias and total attention perturbation norm at each depth. From the repository root in the Linux GPU environment, run `PYTHONPATH=. python results/mnbp_20261128/fixed_budget_depth.py --output outputs/fixed_budget_depth/results.json`. It evaluates one and twelve blocks and reads the six-block counts from the archived release. Under ordinary TA, six and twelve blocks give the same target and companion correct counts on the three specified pairs.

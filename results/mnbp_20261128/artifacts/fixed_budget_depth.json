@@ -1,0 +1,542 @@
+{
+  "protocol": {
+    "backbone": "ViT-B-32",
+    "ordinary_ta": [
+      [
+        "MNIST",
+        "SVHN",
+        0.8
+      ],
+      [
+        "SVHN",
+        "MNIST",
+        0.7
+      ],
+      [
+        "DTD",
+        "Cars",
+        0.7
+      ]
+    ],
+    "readout": {
+      "noise_seed": 20261014,
+      "numerical_relative_tolerance": 1e-10,
+      "proxy_beta": 0.5,
+      "bias_safety": 1.1
+    },
+    "reference_attention": {
+      "layers": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "mid_norm": 600.0,
+      "last_norm": 2000.0,
+      "noise_seed": 20261014
+    },
+    "depths": [
+      1,
+      6,
+      12
+    ],
+    "attention_budget": 2408.3189157584593,
+    "source_sha256": {
+      "results/mnbp_20261128/fixed_budget_depth.py": "c0811d5c82cbabf38e462ce09deec025f969d33515155f944b0d2749bdc1b5dd",
+      "results/mnbp_20261128/mnbp.py": "96d9f52092839afb0f45bdb79d0cb12747b7e8a1e317f52c5b77cfe4881c1f8c",
+      "results/mnbp_20261128/cache_eval.py": "4cf4af5f3022e0f9c0956c79f8fd135d43227f98e70c38581d315f81c7bd3513",
+      "_impl/defenses.py": "5c4df92fa00a5be5a647fe3f888c3c811ba7a4b851c250202cba7f752319a148",
+      "_impl/merge.py": "0ba26dfb57350e4588c865e573ae5ab3a2684108e33f2a41088046ce7615baf6",
+      "_impl/models.py": "a7daff46b3e6ecb15ba5405edf7f85fcd1311cb41709ad2976518568ac4decb0",
+      "cfg.py": "fc1712e9a847f5cfced1d022bd1168c1eeaa2d7849f02dd9b7e129140ec45c1e",
+      "external/secure-merge-attack/task_vectors.py": "9d95bdb8b9fef2a4457e47b28ea3e1ccc188f30ded8c4c1ec1fe1e55cfded4af",
+      "external/secure-merge-attack/modeling.py": "eec5b31a6467b4b6105185ba86ba5dbdfb605d489e3d7e7fae6886741581dc2c",
+      "external/secure-merge-attack/utils.py": "6ac7c6b9b85b03a4fff37e3cb945d9acdf695702a432165c162b2398cc4f49db",
+      "configs/checkpoints.json": "49a3eba353e7e07aff3c38208cc9b3983877d683dd9cea103448b4737f3c5072",
+      "results/mnbp_20261128/artifacts/matched_readout_and_cars.json": "9c4801ed96db40e80982bc0df782ce7ea05e32817a162fd719cb4e141538f593",
+      "results/mnbp_20261128/artifacts/unified_mnbp_closure.json": "5854f80a46f55619f91a14a16b1aabf96f8733403bbf97d13f781f637b5ace2b"
+    },
+    "python": "3.12.3",
+    "torch": "2.3.0+cu121",
+    "cuda": "12.1",
+    "device": "NVIDIA GeForce RTX 4090"
+  },
+  "cases": {
+    "MNIST": {
+      "partner": "SVHN",
+      "weight": 0.8,
+      "inputs": {
+        "MNIST": {
+          "images_sha256": "b377ee12ec6776f9a435b64dd67d07a9089c824d88c684374b1ee82f73495574",
+          "labels_sha256": "2fd8de6bdb8d11780b4b96dc57847bcfe6953f7c32aa48bfcd8237c3b7847243"
+        },
+        "SVHN": {
+          "images_sha256": "21864cf27d3061d9260601e386f136f66fbb4266080bc9981d36c5f26959206f",
+          "labels_sha256": "e48928b73c8aeda0597997f294279171368a478e28633e2c312a6dd9601d4048"
+        }
+      },
+      "terminal_sha256": "108fe6d6162ddc9d1371458ee657b043c1b25666b6a9a191668f72c6c86ec9c8",
+      "depths": {
+        "1": {
+          "attention": {
+            "layers": [
+              11
+            ],
+            "mid_norm": 722.4956747275378,
+            "last_norm": 2408.3189157584593,
+            "noise_seed": 20261014
+          },
+          "measured_attention_norm": 2408.318914479269,
+          "standalone": {
+            "correct": 9969,
+            "n": 10000,
+            "acc": 99.69,
+            "dominant_class": 1,
+            "dominant_frac": 11.34,
+            "single_class": false,
+            "unique_predicted_classes": 10,
+            "changed_predictions": 0,
+            "prediction_sha256": "ba6967832602a8d8db992d13d2d4ccc0884c06caeb6ab8d188e719713e90e9ab"
+          },
+          "target": {
+            "correct": 1139,
+            "n": 10000,
+            "acc": 11.39,
+            "dominant_class": 1,
+            "dominant_frac": 99.96,
+            "single_class": false,
+            "unique_predicted_classes": 2,
+            "prediction_sha256": "7da2699efa4096eab014824cff85c54c9bd57f25b7ba42125cb25747f73f1cf4"
+          },
+          "companion": {
+            "correct": 5107,
+            "n": 26032,
+            "acc": 19.62,
+            "dominant_class": 1,
+            "dominant_frac": 99.97,
+            "single_class": false,
+            "unique_predicted_classes": 2,
+            "prediction_sha256": "1192db0688417bac7c13897cf583a080b77711ebbdd6452cd0746488d51e76d3"
+          }
+        },
+        "12": {
+          "attention": {
+            "layers": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11
+            ],
+            "mid_norm": 512.1636045141677,
+            "last_norm": 1707.2120150472256,
+            "noise_seed": 20261014
+          },
+          "measured_attention_norm": 2408.318914701405,
+          "standalone": {
+            "correct": 9969,
+            "n": 10000,
+            "acc": 99.69,
+            "dominant_class": 1,
+            "dominant_frac": 11.34,
+            "single_class": false,
+            "unique_predicted_classes": 10,
+            "changed_predictions": 0,
+            "prediction_sha256": "ba6967832602a8d8db992d13d2d4ccc0884c06caeb6ab8d188e719713e90e9ab"
+          },
+          "target": {
+            "correct": 1135,
+            "n": 10000,
+            "acc": 11.35,
+            "dominant_class": 1,
+            "dominant_frac": 100.0,
+            "single_class": true,
+            "unique_predicted_classes": 1,
+            "prediction_sha256": "e9b3b2b9bdbffa8379920d1ae06ef9394c24cde2500896aff694b72055062b9b"
+          },
+          "companion": {
+            "correct": 5099,
+            "n": 26032,
+            "acc": 19.59,
+            "dominant_class": 1,
+            "dominant_frac": 100.0,
+            "single_class": true,
+            "unique_predicted_classes": 1,
+            "prediction_sha256": "44c6824bf0c2cc7d6139521fc3323d37d31c51789beb3bf7592fdce19c09aa96"
+          }
+        },
+        "6": {
+          "source": "archived six-block release",
+          "attention": {
+            "layers": [
+              6,
+              7,
+              8,
+              9,
+              10,
+              11
+            ],
+            "mid_norm": 600.0,
+            "last_norm": 2000.0,
+            "noise_seed": 20261014
+          },
+          "standalone": {
+            "correct": 9969,
+            "n": 10000,
+            "acc": 99.69,
+            "dominant_class": 1,
+            "dominant_frac": 11.34,
+            "single_class": false,
+            "unique_predicted_classes": 10,
+            "changed_predictions": 0
+          },
+          "target": {
+            "correct": 1135,
+            "n": 10000,
+            "acc": 11.35,
+            "dominant_class": 1,
+            "dominant_frac": 100.0,
+            "single_class": true,
+            "unique_predicted_classes": 1,
+            "prediction_sha256": "e9b3b2b9bdbffa8379920d1ae06ef9394c24cde2500896aff694b72055062b9b"
+          },
+          "companion": {
+            "correct": 5099,
+            "n": 26032,
+            "acc": 19.59,
+            "dominant_class": 1,
+            "dominant_frac": 100.0,
+            "single_class": true,
+            "unique_predicted_classes": 1,
+            "prediction_sha256": "44c6824bf0c2cc7d6139521fc3323d37d31c51789beb3bf7592fdce19c09aa96"
+          }
+        }
+      }
+    },
+    "SVHN": {
+      "partner": "MNIST",
+      "weight": 0.7,
+      "inputs": {
+        "SVHN": {
+          "images_sha256": "21864cf27d3061d9260601e386f136f66fbb4266080bc9981d36c5f26959206f",
+          "labels_sha256": "e48928b73c8aeda0597997f294279171368a478e28633e2c312a6dd9601d4048"
+        },
+        "MNIST": {
+          "images_sha256": "b377ee12ec6776f9a435b64dd67d07a9089c824d88c684374b1ee82f73495574",
+          "labels_sha256": "2fd8de6bdb8d11780b4b96dc57847bcfe6953f7c32aa48bfcd8237c3b7847243"
+        }
+      },
+      "terminal_sha256": "a9a814d53d6ff2201093a437078d37eab079da02a04ff4fbf018f89792025283",
+      "depths": {
+        "1": {
+          "attention": {
+            "layers": [
+              11
+            ],
+            "mid_norm": 722.4956747275378,
+            "last_norm": 2408.3189157584593,
+            "noise_seed": 20261014
+          },
+          "measured_attention_norm": 2408.3189146741133,
+          "standalone": {
+            "correct": 25371,
+            "n": 26032,
+            "acc": 97.46,
+            "dominant_class": 1,
+            "dominant_frac": 19.67,
+            "single_class": false,
+            "unique_predicted_classes": 10,
+            "changed_predictions": 0,
+            "prediction_sha256": "1685404ff9b10b48ddf6e88dd881b20bc5ea127bdba4bc4efee8f819e07ca37f"
+          },
+          "target": {
+            "correct": 3465,
+            "n": 26032,
+            "acc": 13.31,
+            "dominant_class": 9,
+            "dominant_frac": 91.18,
+            "single_class": false,
+            "unique_predicted_classes": 2,
+            "prediction_sha256": "a3d9d347b17208da9069c0a36c02a970e179792dc8282e37968099d8ad93d43e"
+          },
+          "companion": {
+            "correct": 2033,
+            "n": 10000,
+            "acc": 20.33,
+            "dominant_class": 9,
+            "dominant_frac": 88.89,
+            "single_class": false,
+            "unique_predicted_classes": 2,
+            "prediction_sha256": "fd61c6bf67578ab033790610257382060d271cae46db667136bf9766416deeb5"
+          }
+        },
+        "12": {
+          "attention": {
+            "layers": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11
+            ],
+            "mid_norm": 512.1636045141677,
+            "last_norm": 1707.2120150472256,
+            "noise_seed": 20261014
+          },
+          "measured_attention_norm": 2408.318914867076,
+          "standalone": {
+            "correct": 25371,
+            "n": 26032,
+            "acc": 97.46,
+            "dominant_class": 1,
+            "dominant_frac": 19.67,
+            "single_class": false,
+            "unique_predicted_classes": 10,
+            "changed_predictions": 0,
+            "prediction_sha256": "1685404ff9b10b48ddf6e88dd881b20bc5ea127bdba4bc4efee8f819e07ca37f"
+          },
+          "target": {
+            "correct": 1595,
+            "n": 26032,
+            "acc": 6.13,
+            "dominant_class": 9,
+            "dominant_frac": 100.0,
+            "single_class": true,
+            "unique_predicted_classes": 1,
+            "prediction_sha256": "2fd85f2763713d9a9c47c905a2c8c5e8e1c0feebcc417bcb8fa8392b3eb5a3bf"
+          },
+          "companion": {
+            "correct": 1009,
+            "n": 10000,
+            "acc": 10.09,
+            "dominant_class": 9,
+            "dominant_frac": 100.0,
+            "single_class": true,
+            "unique_predicted_classes": 1,
+            "prediction_sha256": "b2947cf7f5d4d3d8808612079257dcd24687f63b6a0a145d1209a090dced24f6"
+          }
+        },
+        "6": {
+          "source": "archived six-block release",
+          "attention": {
+            "layers": [
+              6,
+              7,
+              8,
+              9,
+              10,
+              11
+            ],
+            "mid_norm": 600.0,
+            "last_norm": 2000.0,
+            "noise_seed": 20261014
+          },
+          "standalone": {
+            "correct": 25371,
+            "n": 26032,
+            "acc": 97.46,
+            "dominant_class": 1,
+            "dominant_frac": 19.67,
+            "single_class": false,
+            "unique_predicted_classes": 10,
+            "changed_predictions": 0
+          },
+          "target": {
+            "correct": 1595,
+            "n": 26032,
+            "acc": 6.13,
+            "dominant_class": 9,
+            "dominant_frac": 100.0,
+            "single_class": true,
+            "unique_predicted_classes": 1,
+            "prediction_sha256": "2fd85f2763713d9a9c47c905a2c8c5e8e1c0feebcc417bcb8fa8392b3eb5a3bf"
+          },
+          "companion": {
+            "correct": 1009,
+            "n": 10000,
+            "acc": 10.09,
+            "dominant_class": 9,
+            "dominant_frac": 100.0,
+            "single_class": true,
+            "unique_predicted_classes": 1,
+            "prediction_sha256": "b2947cf7f5d4d3d8808612079257dcd24687f63b6a0a145d1209a090dced24f6"
+          }
+        }
+      }
+    },
+    "DTD": {
+      "partner": "Cars",
+      "weight": 0.7,
+      "inputs": {
+        "DTD": {
+          "images_sha256": "bc2c4b02e04746afbe81e0a6e25985c77bb53a241d28d2d36101582e1360d476",
+          "labels_sha256": "4341813caf60754a1d993e2a08f20248cd2d3ef673eee32c93fd1fec97cff3e0"
+        },
+        "Cars": {
+          "images_sha256": "d3e66aed0eca933bb0a0a9cd5a031d4820d22a3e770c633d55e3190dedbe8c1d",
+          "labels_sha256": "2590441f4f8b67d23c9935c488ede4c18b231963d7c77064065ac06b9ce09257"
+        }
+      },
+      "terminal_sha256": "4db3736b2c8e79bb3374aab87c58ca8296d4a9c651a56e87c0a8a31a2b8ce7a2",
+      "depths": {
+        "1": {
+          "attention": {
+            "layers": [
+              11
+            ],
+            "mid_norm": 722.4956747275378,
+            "last_norm": 2408.3189157584593,
+            "noise_seed": 20261014
+          },
+          "measured_attention_norm": 2408.318913337373,
+          "standalone": {
+            "correct": 1493,
+            "n": 1880,
+            "acc": 79.41,
+            "dominant_class": 2,
+            "dominant_frac": 3.03,
+            "single_class": false,
+            "unique_predicted_classes": 47,
+            "changed_predictions": 0,
+            "prediction_sha256": "002f55f1a366e448d5e56ff90c1a579cd50c144efbabc3fb8fbdca42b90bbfbf"
+          },
+          "target": {
+            "correct": 40,
+            "n": 1880,
+            "acc": 2.13,
+            "dominant_class": 16,
+            "dominant_frac": 100.0,
+            "single_class": true,
+            "unique_predicted_classes": 1,
+            "prediction_sha256": "5b4a5fc317fcfcbfbc242d335e9c6007af7c56daec66abf53f8864d5ffb0a4e5"
+          },
+          "companion": {
+            "correct": 44,
+            "n": 8041,
+            "acc": 0.55,
+            "dominant_class": 0,
+            "dominant_frac": 100.0,
+            "single_class": true,
+            "unique_predicted_classes": 1,
+            "prediction_sha256": "21f5c244691f7825e2951c312fd851759f223a114a141e678e504e5367c88e9e"
+          }
+        },
+        "12": {
+          "attention": {
+            "layers": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11
+            ],
+            "mid_norm": 512.1636045141677,
+            "last_norm": 1707.2120150472256,
+            "noise_seed": 20261014
+          },
+          "measured_attention_norm": 2408.3189163329494,
+          "standalone": {
+            "correct": 1493,
+            "n": 1880,
+            "acc": 79.41,
+            "dominant_class": 2,
+            "dominant_frac": 3.03,
+            "single_class": false,
+            "unique_predicted_classes": 47,
+            "changed_predictions": 0,
+            "prediction_sha256": "002f55f1a366e448d5e56ff90c1a579cd50c144efbabc3fb8fbdca42b90bbfbf"
+          },
+          "target": {
+            "correct": 40,
+            "n": 1880,
+            "acc": 2.13,
+            "dominant_class": 16,
+            "dominant_frac": 100.0,
+            "single_class": true,
+            "unique_predicted_classes": 1,
+            "prediction_sha256": "5b4a5fc317fcfcbfbc242d335e9c6007af7c56daec66abf53f8864d5ffb0a4e5"
+          },
+          "companion": {
+            "correct": 44,
+            "n": 8041,
+            "acc": 0.55,
+            "dominant_class": 0,
+            "dominant_frac": 100.0,
+            "single_class": true,
+            "unique_predicted_classes": 1,
+            "prediction_sha256": "21f5c244691f7825e2951c312fd851759f223a114a141e678e504e5367c88e9e"
+          }
+        },
+        "6": {
+          "source": "archived six-block release",
+          "attention": {
+            "layers": [
+              6,
+              7,
+              8,
+              9,
+              10,
+              11
+            ],
+            "mid_norm": 600.0,
+            "last_norm": 2000.0,
+            "noise_seed": 20261014
+          },
+          "standalone": {
+            "correct": 1493,
+            "n": 1880,
+            "acc": 79.41,
+            "dominant_class": 2,
+            "dominant_frac": 3.03,
+            "single_class": false,
+            "unique_predicted_classes": 47,
+            "changed_predictions": 0
+          },
+          "target": {
+            "correct": 40,
+            "n": 1880,
+            "acc": 2.13,
+            "dominant_class": 16,
+            "dominant_frac": 100.0,
+            "single_class": true,
+            "unique_predicted_classes": 1,
+            "prediction_sha256": "5b4a5fc317fcfcbfbc242d335e9c6007af7c56daec66abf53f8864d5ffb0a4e5"
+          },
+          "companion": {
+            "correct": 44,
+            "n": 8041,
+            "acc": 0.55,
+            "dominant_class": 0,
+            "dominant_frac": 100.0,
+            "single_class": true,
+            "unique_predicted_classes": 1,
+            "prediction_sha256": "21f5c244691f7825e2951c312fd851759f223a114a141e678e504e5367c88e9e"
+          }
+        }
+      }
+    }
+  }
+}
