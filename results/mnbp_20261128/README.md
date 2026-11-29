@@ -2,14 +2,14 @@
 
 MultiLayerNBP changes paired value and output biases in six CLIP attention blocks and a bias in the final LayerNorm. Construction uses the frozen expert, its pretrained base and its classifier. It uses no images or optimizer steps and adds no inference modules.
 
-**Results.** Across 56 ordered ViT-B/32 expert pairs, AGA alignment followed by Task Arithmetic at coefficient 0.5 gives mean protected-task accuracy of 86.23% without protection, 4.36% with NBP and 4.35% with MultiLayerNBP. Companion-task means are 86.95%, 7.16% and 4.47%. In standalone evaluation, seven of 87,433 predictions change, all on Cars (6,245 correct before protection, 6,244 after).
+**Results.** Across 56 ordered ViT-B/32 expert pairs, AGA alignment followed by Task Arithmetic at coefficient 0.5 gives mean protected-task accuracy of 86.23% without protection and 4.35% with MultiLayerNBP. Companion-task accuracy falls from 86.95% to 4.47%. In standalone evaluation, seven of 87,433 predictions change, all on Cars (6,245 correct before protection, 6,244 after).
 
 ## Read the results
 
 | Question | Record |
 | --- | --- |
-| How does MNBP compare with PaRaMS and MergeLock? | [Seven-task defense comparison](tables/main_defense_comparison_7tasks.md) · [LaTeX table](tables/main_defense_comparison_7tasks.tex) |
-| What changes relative to our earlier terminal-only method? | [All 56 pairs and matched-bias ablation](tables/ablations.md) · [LaTeX table](tables/component_comparison.tex) |
+| How does MultiLayerNBP compare with PaRaMS and MergeLock? | [Seven-task defense comparison](tables/main_defense_comparison_7tasks.md) · [LaTeX table](tables/main_defense_comparison_7tasks.tex) |
+| What changes when attention biases are also protected? | [56-pair comparison and three pairs with matched terminal biases](tables/ablations.md) · [LaTeX table](tables/component_comparison.tex) |
 | How does each expert behave with every partner? | [Protected task](tables/pair_matrix_8tasks_56pairs_target.md) · [Companion](tables/pair_matrix_8tasks_56pairs_companion.md) |
 | What changes with the merging rule or backbone? | [Fixed partners and eight-expert TA](tables/main_comparison_8tasks.md) · [Other two-expert merging rules](tables/fusion_rules_8tasks.md) · [Eight-expert TIES](artifacts/eight_expert_ties.json) · [ViT-B/16](tables/backbone_vit_b16.md) |
 | What does each component contribute? | [Identical terminal bias with and without attention edits](artifacts/matched_readout_and_cars.json) · [One, six and twelve blocks at the same attention budget](artifacts/fixed_budget_depth.json) · [DTD–Cars ProDistill](artifacts/dtd_cars_prodistill.json) |

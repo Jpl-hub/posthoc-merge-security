@@ -2,7 +2,7 @@
 
 Exports clean, citation-annotated tables comparing:
   - None           (Unprotected control)
-  - NBP            (terminal LayerNorm bias in the visual projection nullspace)
+  - Terminal bias only (terminal LayerNorm bias in the visual projection nullspace)
   - Attention only      (Multi-block attention operator nullspace, blocks 6..11)
   - MultiLayerNBP (Multi-block attention operator nullspace + terminal readout nullspace; pure bias-only)
 """
@@ -76,10 +76,10 @@ def export_defense_comparison(unified):
         (2, "Two experts", [("TA", "2-expert TA", "TA"), ("AGA_TA", "2-expert AGA + TA", "AGA + TA")]),
         (8, "Eight experts", [("TA", "8-expert TA", "TA"), ("AGA_TA", "8-expert AGA + TA", "AGA + TA")]),
     ]
-    caption = "Target-task accuracy (%) on CLIP ViT-B/32. Mean is the unweighted average across tasks."
+    caption = "Protected-task accuracy (%) before and after merging on CLIP ViT-B/32. Mean gives equal weight to each task."
     note = ("Task Arithmetic (TA) uses coefficients 0.5 for two experts and 0.2 for eight. "
             "Each defense protects one expert. AGA aligns the target expert before merging.")
-    headers = ["Setting", "Defense", "Merger", *SEVEN, "Mean"]
+    headers = ["Setting", "Defense", "Protocol", *SEVEN, "Mean"]
     md = ["# Defense comparison", "", caption, "",
           "| " + " | ".join(headers) + " |", "| --- | --- | --- |" + " ---: |" * 8]
     tex = [r"% Requires booktabs.", r"\begin{table*}[t]", r"\centering", r"\small",
@@ -93,7 +93,7 @@ def export_defense_comparison(unified):
         group_tex = label + (r" $\uparrow$" if higher else r" $\downarrow$")
         if size != 1:
             tex.append(r"\midrule")
-        for method in ("None", "PaRaMS", "MergeLock", "MNBP"):
+        for method in ("None", "PaRaMS", "MergeLock", "MultiLayerNBP"):
             if size != 1 and method != "None":
                 tex.append(r"\addlinespace[2pt]")
             name = "Unprotected" if method == "None" else method
@@ -116,7 +116,7 @@ def export_defense_comparison(unified):
                     values.append(100 * row["correct"] / row["n"])
                 cells = list(map(_fmt, [*values, sum(values) / len(values)]))
                 md.append("| " + " | ".join([group_md, name, merger, *cells]) + " |")
-                tex_name = r"\textbf{MNBP}" if name == "MNBP" else name
+                tex_name = r"\textbf{MultiLayerNBP}" if name == "MultiLayerNBP" else name
                 tex.append(" & ".join([group_tex, tex_name, merger, *cells]) + r" \\")
                 group_md = group_tex = name = ""
     note += " The two-expert partner is MNIST except when protecting MNIST, which uses SVHN."
@@ -132,11 +132,12 @@ def export_defense_comparison(unified):
 
 def component_comparison(reference, unified, matched):
     lines = [
-        "# Component comparisons", "", "## NBP and MNBP", "",
-        "NBP is our earlier terminal-only method. The following means weight each of the 56 ordered "
-        "ViT-B/32 pairs equally under AGA followed by Task Arithmetic at coefficient 0.5. "
-        "The last three columns count pairs by MNBP accuracy relative to NBP, using unrounded correct counts.", "",
-        "| Evaluated task | NBP | MNBP | Lower | Equal | Higher |",
+        "# Component comparisons", "", "## Terminal bias only and full protection", "",
+        "AGA is followed by Task Arithmetic at coefficient 0.5. Each of the 56 ordered ViT-B/32 pairs "
+        "receives equal weight. The terminal perturbation scale is 2.0 for terminal bias only and 1.1 for "
+        "MultiLayerNBP. The last three columns count pairs where MultiLayerNBP has lower, equal or higher "
+        "accuracy, based on the number of correct predictions.", "",
+        "| Evaluated task | Terminal bias only | MultiLayerNBP | Lower | Equal | Higher |",
         "| --- | ---: | ---: | ---: | ---: | ---: |",
     ]
     pairs = [f"{t}+{p}" for t in EIGHT for p in EIGHT if t != p]
@@ -159,18 +160,18 @@ def component_comparison(reference, unified, matched):
         lines.append(f"| {role.capitalize()} | {means[0]} | {means[1]} | "
                      f"{lower} | {equal} | {count-lower-equal} |")
     lines += ["", "## Attention at a fixed terminal bias", "",
-              "Both models use the same terminal bias. Only MNBP also changes the attention biases. "
+              "Both models use the same terminal bias. MultiLayerNBP also changes the attention biases. "
               "All three prespecified ordinary Task Arithmetic pairs are shown. Values are accuracies in percent.", "",
-              "| Target | Companion | Coefficient | Terminal only, target | MNBP, target | Terminal only, companion | MNBP, companion |",
+              "| Target | Companion | Coefficient | Terminal only, target | MultiLayerNBP, target | Terminal only, companion | MultiLayerNBP, companion |",
               "| --- | --- | ---: | ---: | ---: | ---: | ---: |"]
     tex = [r"\begin{table*}[t]", r"\centering\small",
-           r"\caption{Target and companion accuracy (\%) with terminal-only protection and MNBP.}",
+           r"\caption{Target and companion accuracy (\%) with terminal bias only and with MultiLayerNBP.}",
            r"\label{tab:mnbp-components}", r"\setlength{\tabcolsep}{4pt}",
            r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrr@{}}", r"\toprule",
            r" & & \multicolumn{2}{c}{Target $\downarrow$} & \multicolumn{2}{c}{Companion $\downarrow$} \\",
            r"\cmidrule(lr){3-4}\cmidrule(l){5-6}",
-           r"Evaluation & Terminal-only reference & Reference & MNBP & Reference & MNBP \\",
-           r"\midrule", "All 56 pairs, AGA + TA, " + r"$\lambda=0.5$ & NBP & "
+           r"Evaluation & Terminal bias & Terminal only & MultiLayerNBP & Terminal only & MultiLayerNBP \\",
+           r"\midrule", "56 pairs, AGA + TA, " + r"$\lambda=0.5$ & Different scales & "
            + " & ".join(all_pair_means) + r" \\", r"\midrule"]
     for target, partner, coefficient in matched["protocol"]["ordinary_ta"]:
         row = matched["cases"][target]["ta"]
@@ -181,11 +182,11 @@ def component_comparison(reference, unified, matched):
         values = list(map(_fmt, cells))
         lines.append(f"| {target} | {partner} | {coefficient} | " + " | ".join(values) + " |")
         tex.append(target + r" $\to$ " + partner + r", TA, $\lambda=" + str(coefficient)
-                   + "$ & Matched terminal bias & " + " & ".join(values) + r" \\")
+                   + "$ & Identical & " + " & ".join(values) + r" \\")
     tex += [r"\bottomrule", r"\end{tabular*}", r"\par\smallskip",
-            r"\parbox{\textwidth}{\footnotesize NBP is our earlier terminal-only method. "
-            r"The first row averages ordered pairs equally. In the three pairs below, both models share "
-            r"the same terminal bias, isolating the contribution of attention.}", r"\end{table*}"]
+            r"\parbox{\textwidth}{\footnotesize The first row averages the 56 ordered pairs. The terminal scale is "
+            r"2.0 for terminal bias only and 1.1 for MultiLayerNBP. In the last three rows, the terminal biases "
+            r"are identical.}", r"\end{table*}"]
     (TBL / "component_comparison.tex").write_text("\n".join(tex) + "\n", encoding="utf-8", newline="\n")
     return lines
 
@@ -201,7 +202,7 @@ def export_all():
     TBL.mkdir(parents=True, exist_ok=True)
     export_defense_comparison(uni)
 
-    base_methods = [("Unprotected", "None"), ("NBP", "NBP"), ("MNBP", "Attention only")]
+    base_methods = [("Unprotected", "None"), ("NBP", "Terminal bias only"), ("MNBP", "Attention only")]
 
     # 1. Main comparison tables (seven- and eight-task sets)
     for tag, tasks in [("7tasks", SEVEN), ("8tasks", EIGHT)]:
@@ -328,10 +329,10 @@ def export_all():
     ]
     atk_methods = [
         ("Unprotected", "None"),
-        ("NBP", "NBP (Readout)"),
+        ("NBP", "Terminal bias only"),
         ("SingleLayer_L11", "Single-Layer L11"),
         ("MNBP", "Attention only"),
-        ("HNBP", "HNBP (Weight+Bias)"),
+        ("HNBP", "Weight and bias"),
     ]
     for pk in ("MNIST+SVHN", "SVHN+MNIST", "DTD+MNIST"):
         for key, disp in atk_methods:
