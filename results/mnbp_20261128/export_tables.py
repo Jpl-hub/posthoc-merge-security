@@ -67,6 +67,31 @@ def _params_counts():
     return records
 
 
+def _distillation_counts(unified):
+    archive = json.loads((HERE.parent / "attack_generalization_20261028/prodistill/summary.json").read_bytes())
+    matched = _read_record("matched_readout_and_cars")
+    records = {}
+    for task, partner in matched["protocol"]["standard_prodistill"].items():
+        case = matched["cases"][task]["prodistill"]
+        check = archive["freeze"][task + "/PaRaMS"]["training"]
+        if case["partner"] != partner or check["image_tensor_sha256"] != case["calibration_sha256"]:
+            raise ValueError(f"Distillation inputs differ for {task}")
+        records["MultiLayerNBP", task] = case["target"]["unified"]
+        for row in archive["rows"]:
+            if (row["stage"], row["role"], row["target"], row["partner"], row["dataset"]) != (
+                    "full", "target", task, partner, task):
+                continue
+            if row["defense"] in ("Unprotected", "PaRaMS") and row["attack_scope"] == "None":
+                name = "None" if row["defense"] == "Unprotected" else row["defense"]
+                if (name, task) in records:
+                    raise ValueError(f"Duplicate distillation result: {name}, {task}")
+                records[name, task] = row
+        full = records["MultiLayerNBP", task]
+        if _fmt(100 * full["correct"] / full["n"]) != _fmt(unified["attacks"][task + "+" + partner]["prodistill_target"]):
+            raise ValueError(f"Full-method distillation records differ for {task}")
+    return records
+
+
 def export_defense_comparison(unified):
     params = _params_counts()
     rows = json.loads((HERE.parent / "phase3/mergelock_baseline/summary.json").read_bytes())["rows"]
@@ -76,27 +101,10 @@ def export_defense_comparison(unified):
         (2, "Two experts", [("TA", "2-expert TA", "TA"), ("AGA_TA", "2-expert AGA + TA", "AGA + TA")]),
         (8, "Eight experts", [("TA", "8-expert TA", "TA"), ("AGA_TA", "8-expert AGA + TA", "AGA + TA")]),
     ]
-    caption = "Protected-task accuracy (%) before and after merging on CLIP ViT-B/32. Mean gives equal weight to each task."
-    note = ("Task Arithmetic (TA) uses coefficients 0.5 for two experts and 0.2 for eight. "
-            "Each defense protects one expert. AGA aligns the target expert before merging.")
-    headers = ["Setting", "Defense", "Protocol", *SEVEN, "Mean"]
-    md = ["# Defense comparison", "", caption, "",
-          "| " + " | ".join(headers) + " |", "| --- | --- | --- |" + " ---: |" * 8]
-    tex = [r"% Requires booktabs.", r"\begin{table*}[t]", r"\centering", r"\small",
-           r"\caption{" + caption.replace("%", r"\%") + "}", r"\label{tab:mnbp-defense}",
-           r"\setlength{\tabcolsep}{3pt}",
-           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lll*{8}{r}@{}}",
-           r"\toprule", " & ".join(headers) + r" \\", r"\midrule"]
+    methods = ("None", "PaRaMS", "MergeLock", "MultiLayerNBP")
+    measurements = {}
     for size, label, settings in groups:
-        higher = size == 1
-        group_md = label + (" ↑" if higher else " ↓")
-        group_tex = label + (r" $\uparrow$" if higher else r" $\downarrow$")
-        if size != 1:
-            tex.append(r"\midrule")
-        for method in ("None", "PaRaMS", "MergeLock", "MultiLayerNBP"):
-            if size != 1 and method != "None":
-                tex.append(r"\addlinespace[2pt]")
-            name = "Unprotected" if method == "None" else method
+        for method in methods:
             for scope, key, merger in settings:
                 values = []
                 for task in SEVEN:
@@ -114,17 +122,84 @@ def export_defense_comparison(unified):
                     if row["n"] != control["n"] or not 0 <= row["correct"] <= row["n"]:
                         raise ValueError(f"Incompatible test counts: {method}, {key}, {task}")
                     values.append(100 * row["correct"] / row["n"])
-                cells = list(map(_fmt, [*values, sum(values) / len(values)]))
-                md.append("| " + " | ".join([group_md, name, merger, *cells]) + " |")
-                tex_name = r"\textbf{MultiLayerNBP}" if name == "MultiLayerNBP" else name
-                tex.append(" & ".join([group_tex, tex_name, merger, *cells]) + r" \\")
-                group_md = group_tex = name = ""
-    note += " The two-expert partner is MNIST except when protecting MNIST, which uses SVHN."
-    md += ["", note, "", "MergeLock uses the [local implementation](../../../configs/mergelock_baseline.json). "
-           "[All seven-task partner pairs](pair_matrix_7tasks_42pairs_companion.md) · "
-           "[Internal comparison and component ablations](ablations.md)"]
+                measurements[size, scope, method] = values
+
+    distill = _distillation_counts(unified)
+    distill_methods = ("None", "PaRaMS", "MultiLayerNBP")
+    for method in distill_methods:
+        values = []
+        for task in SEVEN:
+            if task not in ("SVHN", "MNIST", "DTD"):
+                values.append(None)
+                continue
+            row = distill[method, task]
+            if row["n"] != distill["None", task]["n"] or not 0 <= row["correct"] <= row["n"]:
+                raise ValueError(f"Incompatible distillation counts: {method}, {task}")
+            values.append(100 * row["correct"] / row["n"])
+        measurements[2, "ProDistill", method] = values
+
+    means = {key: sum(x for x in vals if x is not None) / sum(x is not None for x in vals)
+             for key, vals in measurements.items()}
+    caption = "Protected-task accuracy (%) on CLIP ViT-B/32 under ordinary merging, alignment and distillation."
+    md = ["# Defense comparison", "", caption, "",
+          "| Setting | Defense | Protocol | " + " | ".join(SEVEN) + " | Mean | AGA gain (pp) |",
+          "| --- | --- | --- |" + " ---: |" * 9]
+    tex = [r"% Requires booktabs. Bibliography keys are listed alongside the linked sources in the Markdown table.",
+           r"\begin{table*}[t]", r"\centering\small", r"\caption{" + caption.replace("%", r"\%") + "}",
+           r"\label{tab:mnbp-defense}", r"\setlength{\tabcolsep}{2pt}",
+           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}ll*{9}{r}@{}}", r"\toprule",
+           r" & & \multicolumn{7}{c}{Protected task} & \multicolumn{2}{c}{Summary} \\",
+           r"\cmidrule(lr){3-9}\cmidrule(l){10-11}",
+           "Defense & Protocol & " + " & ".join(SEVEN) + r" & Mean & $\Delta_{\rm AGA}$ \\"]
+    sources = {"PaRaMS": "wei2025params", "MergeLock": "wang2025mergelock"}
+    sections = [(size, label, settings, methods) for size, label, settings in groups]
+    sections.append((2, "Two experts, distillation", [("ProDistill", "", "ProDistill")], distill_methods))
+    for size, label, settings, present in sections:
+        direction = "↑" if size == 1 else "↓"
+        arrow = r"$\uparrow$" if size == 1 else r"$\downarrow$"
+        group_md = label + " " + direction
+        tex += [r"\midrule", r"\multicolumn{11}{l}{\itshape " + label + " " + arrow + r"} \\"]
+        for method in present:
+            name = "Unprotected" if method == "None" else method
+            tex_name = name
+            if label == "Standalone" and name in sources:
+                tex_name += r"~\cite{" + sources[name] + "}"
+            for scope, _, protocol in settings:
+                mean = means[size, scope, method]
+                cells = ["—" if v is None else _fmt(v) for v in measurements[size, scope, method]]
+                md_mean = tex_mean = _fmt(mean)
+                if size != 1 and method != "None":
+                    ranks = sorted({round(means[size, scope, m], 2) for m in present if m != "None"})
+                    rank = ranks.index(round(mean, 2))
+                    if rank == 0:
+                        md_mean, tex_mean = "**" + md_mean + "**", r"\textbf{" + tex_mean + "}"
+                    elif rank == 1:
+                        md_mean, tex_mean = "<u>" + md_mean + "</u>", r"\underline{" + tex_mean + "}"
+                gain = ""
+                if scope == "AGA_TA":
+                    change = round(mean - means[size, "TA", method], 2)
+                    gain = f"{change:+.2f}" if change else "0.00"
+                md.append("| " + " | ".join([group_md, name, protocol, *cells, md_mean, gain]) + " |")
+                tex.append(" & ".join([tex_name, protocol, *cells, tex_mean, gain]) + r" \\")
+                group_md = name = tex_name = ""
+    notes = ["One expert is protected per merge. Task Arithmetic (TA) uses 0.5 for two experts and 0.2 for eight. "
+             "The two-expert partner is MNIST except for MNIST, which is paired with SVHN.",
+             "AGA gain is the aligned mean minus the TA mean, in percentage points. "
+             "Bold and underline mark the lowest and second-lowest defense means within each merged setting.",
+             "ProDistill uses 64 unlabeled images per task and a fixed final readout. Its mean covers the three "
+             "measured tasks. MergeLock uses our implementation and has no distillation measurement."]
+    md += ["", *[s + "\n" for s in notes],
+           "[PaRaMS](https://arxiv.org/abs/2503.07661) · [MergeLock](https://arxiv.org/abs/2509.01548) · "
+           "[AGA](https://arxiv.org/abs/2606.30360) · [ProDistill](https://proceedings.mlr.press/v267/xu25r.html)", "",
+           "BibTeX keys: " + ", ".join(("wei2025params", "wang2025mergelock", "guo2026aga", "xu2025prodistill")) + ".", "",
+           "[MergeLock implementation](../../../configs/mergelock_baseline.json) · "
+           "[PaRaMS distillation counts](../../attack_generalization_20261028/prodistill/summary.json) · "
+           "[MultiLayerNBP distillation counts](../artifacts/matched_readout_and_cars.json) · "
+           "[Partner accuracies](pair_matrix_7tasks_42pairs_companion.md) · [Component comparisons](ablations.md)"]
     tex += [r"\bottomrule", r"\end{tabular*}", r"\par\smallskip",
-            r"\parbox{\textwidth}{\footnotesize " + note + " MergeLock uses our implementation.}", r"\end{table*}"]
+            r"\parbox{\textwidth}{\footnotesize " + " ".join(notes).replace(
+                "AGA gain", r"AGA~\cite{guo2026aga} gain").replace(
+                "ProDistill uses", r"ProDistill~\cite{xu2025prodistill} uses") + "}", r"\end{table*}"]
     for extension, lines in (("md", md), ("tex", tex)):
         (TBL / f"main_defense_comparison_7tasks.{extension}").write_text(
             "\n".join(lines) + "\n", encoding="utf-8", newline="\n")
