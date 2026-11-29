@@ -41,7 +41,8 @@ def _params_counts():
     def collect(size, task, method, scope, dataset, row):
         if method not in {"PaRaMS", f"PaRaMS_{task}"} or dataset != task or scope not in {"None", "Protected expert"}:
             return
-        key = size, ("TA" if scope == "None" else "AGA_TA"), task
+        setting = "Standalone" if size == 1 else ("TA" if scope == "None" else "AGA_TA")
+        key = size, setting, task
         if key in records:
             raise ValueError(f"Duplicate PaRaMS measurement: {key}")
         records[key] = row
@@ -53,8 +54,11 @@ def _params_counts():
     for task, rows in pairs.items():
         partner = "SVHN" if task == "MNIST" else "MNIST"
         for row in rows:
-            if row["merger"] == "TA" and row.get("target", task) == task and row.get("partner", partner) == partner:
-                collect(2, task, row["defense"], row["attack_scope"], row["dataset"], row)
+            if row.get("target", task) != task or row.get("partner", partner) != partner:
+                continue
+            if row["merger"] in {"Standalone", "TA"}:
+                size = 1 if row["merger"] == "Standalone" else 2
+                collect(size, task, row["defense"], row["attack_scope"], row["dataset"], row)
     for row in read(params / "eight_expert/summary.json")["independent_statistics"]:
         task, method, scope, dataset = row["key"].split("/")
         collect(8, task, method, scope, dataset, row)
@@ -63,49 +67,67 @@ def _params_counts():
     return records
 
 
-def export_defense_comparison(pairwise, eight, unified):
+def export_defense_comparison(standalone, pairwise, eight, unified):
     params = _params_counts()
     rows = json.loads((HERE.parent / "phase3/mergelock_baseline/summary.json").read_bytes())["rows"]
     archived = {(r["method"], r["setting"], r["task"]): r for r in rows}
-    lines = [
-        "# Defense comparison on seven CLIP ViT-B/32 tasks\n",
-        "Protected-task accuracy (%). The seven task columns show AGA + Task Arithmetic (TA). "
-        "Means weight each task equally. Lower merged accuracy indicates stronger protection.\n",
-        "| Experts | Defense | TA mean | " + " | ".join(SEVEN) + " | AGA + TA mean |",
-        "| ---: | --- | ---: | " + " | ".join("---:" for _ in SEVEN) + " | ---: |",
+    settings = [
+        (1, "Standalone", "Standalone", "Standalone"),
+        (2, "TA", "2-expert TA", "Two experts, TA"),
+        (2, "AGA_TA", "2-expert AGA + TA", "Two experts, AGA + TA"),
+        (8, "TA", "8-expert TA", "Eight experts, TA"),
+        (8, "AGA_TA", "8-expert AGA + TA", "Eight experts, AGA + TA"),
     ]
-    for size in (2, 8):
+    caption = "Target-task accuracy (%) on CLIP ViT-B/32. Mean is the unweighted average across tasks."
+    note = ("Task Arithmetic (TA) uses coefficients 0.5 for two experts and 0.2 for eight. "
+            "Each defense protects one expert. AGA aligns the target expert before merging.")
+    headers = ["Setting", "Defense", *SEVEN, "Mean"]
+    md = ["# Defense comparison", "", caption, "",
+          "| " + " | ".join(headers) + " |", "| --- | --- |" + " ---: |" * 8]
+    tex = [r"% Requires booktabs.", r"\begin{table*}[t]", r"\centering", r"\small",
+           r"\caption{" + caption.replace("%", r"\%") + "}", r"\label{tab:mnbp-defense}",
+           r"\setlength{\tabcolsep}{3pt}",
+           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}ll*{8}{r}@{}}",
+           r"\toprule", " & ".join(headers) + r" \\", r"\midrule"]
+    for size, scope, key, label in settings:
+        higher = size == 1
+        group_md = label + (" ↑" if higher else " ↓")
+        group_tex = label + (r" $\uparrow$" if higher else r" $\downarrow$")
+        if size != 1:
+            tex.append(r"\midrule")
         for method in ("None", "PaRaMS", "MergeLock", "NBP", "MNBP"):
-            scores = {}
-            for scope, setting in (("TA", "TA"), ("AGA_TA", "AGA + TA")):
-                values = []
-                for task in SEVEN:
-                    key = f"{size}-expert {setting}"
-                    control = archived["None", key, task]
-                    if method in {"None", "MergeLock"}:
-                        row = archived[method, key, task]
-                    elif method == "PaRaMS":
-                        row = params[size, scope, task]
-                    elif method == "NBP":
-                        row = (pairwise["fixed_main_pairs"][task][scope]["NBP"]["target"] if size == 2
-                               else eight["ta_0.2"][scope]["NBP"][task])
-                    else:
-                        row = (unified["pairwise"]["fixed_main_pairs"][task][scope]["target"] if size == 2
-                               else unified["eight_expert"]["ta_0.2"][scope][task])
-                    if row["n"] != control["n"] or not 0 <= row["correct"] <= row["n"]:
-                        raise ValueError(f"Incompatible test counts: {method}, {key}, {task}")
-                    values.append(100 * row["correct"] / row["n"])
-                scores[scope] = values
-            aligned = scores["AGA_TA"]
-            cells = [sum(scores["TA"]) / len(SEVEN), *aligned, sum(aligned) / len(SEVEN)]
-            lines.append(f"| {size} | {method} | " + " | ".join(map(_fmt, cells)) + " |")
-    lines += ["", "Two experts: coefficient 0.5, with MNIST as companion except for MNIST, which uses SVHN. "
-              "Eight experts: coefficient 0.2, with one protected expert per run. AGA aligns that expert only.",
-              "", "PaRaMS uses its author-default transformation. MergeLock uses the "
-              "[documented local implementation](../../../configs/mergelock_baseline.json). "
-              "NBP is the terminal-only reference. "
-              "[Standalone results](main_comparison_7tasks.md) · [All seven-task partner pairs](pair_matrix_7tasks_42pairs_companion.md)."]
-    (TBL / "main_defense_comparison_7tasks.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+            values = []
+            for task in SEVEN:
+                control = archived["None", key, task]
+                if method in {"None", "MergeLock"}:
+                    row = archived[method, key, task]
+                elif method == "PaRaMS":
+                    row = params[size, scope, task]
+                elif size == 1:
+                    row = standalone["tasks"][task]["NBP"] if method == "NBP" else unified["standalone"][task]
+                elif size == 2:
+                    row = (pairwise["fixed_main_pairs"][task][scope]["NBP"]["target"] if method == "NBP"
+                           else unified["pairwise"]["fixed_main_pairs"][task][scope]["target"])
+                else:
+                    row = (eight["ta_0.2"][scope]["NBP"][task] if method == "NBP"
+                           else unified["eight_expert"]["ta_0.2"][scope][task])
+                if row["n"] != control["n"] or not 0 <= row["correct"] <= row["n"]:
+                    raise ValueError(f"Incompatible test counts: {method}, {key}, {task}")
+                values.append(100 * row["correct"] / row["n"])
+            cells = list(map(_fmt, [*values, sum(values) / len(values)]))
+            name = "Unprotected" if method == "None" else method
+            md.append("| " + " | ".join([group_md, name, *cells]) + " |")
+            tex_name = r"\textbf{MNBP}" if method == "MNBP" else name
+            tex.append(" & ".join([group_tex, tex_name, *cells]) + r" \\")
+            group_md = group_tex = ""
+    note += " The two-expert partner is MNIST except when protecting MNIST, which uses SVHN."
+    md += ["", note, "", "MergeLock uses the [local implementation](../../../configs/mergelock_baseline.json). "
+           "[All seven-task partner pairs](pair_matrix_7tasks_42pairs_companion.md)"]
+    tex += [r"\bottomrule", r"\end{tabular*}", r"\par\smallskip",
+            r"\parbox{\textwidth}{\footnotesize " + note + " MergeLock uses our implementation.}", r"\end{table*}"]
+    for extension, lines in (("md", md), ("tex", tex)):
+        (TBL / f"main_defense_comparison_7tasks.{extension}").write_text(
+            "\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
 def export_all():
@@ -117,7 +139,7 @@ def export_all():
     s6 = _read_record("stage6_attacks_and_ablations")
     uni = _read_record("unified_mnbp_closure")
     TBL.mkdir(parents=True, exist_ok=True)
-    export_defense_comparison(s2_full, s3, uni)
+    export_defense_comparison(s1, s2_full, s3, uni)
 
     base_methods = [("Unprotected", "None"), ("NBP", "NBP"), ("MNBP", "Attention only")]
 

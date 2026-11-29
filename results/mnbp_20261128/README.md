@@ -8,7 +8,7 @@ MultiLayerNBP changes paired value and output biases in six CLIP attention block
 
 | Question | Record |
 | --- | --- |
-| How does MNBP compare with PaRaMS, MergeLock and the terminal-only reference? | [Seven-task defense comparison](tables/main_defense_comparison_7tasks.md) |
+| How does MNBP compare with PaRaMS, MergeLock and NBP? | [Seven-task defense comparison](tables/main_defense_comparison_7tasks.md) · [LaTeX table](tables/main_defense_comparison_7tasks.tex) |
 | How does each expert behave with every partner? | [Protected task](tables/pair_matrix_8tasks_56pairs_target.md) · [Companion](tables/pair_matrix_8tasks_56pairs_companion.md) |
 | What changes with the merging rule or backbone? | [Fixed partners and eight-expert TA](tables/main_comparison_8tasks.md) · [Other two-expert merging rules](tables/fusion_rules_8tasks.md) · [Eight-expert TIES](artifacts/eight_expert_ties.json) · [ViT-B/16](tables/backbone_vit_b16.md) |
 | What does each component contribute? | [Identical terminal bias with and without attention edits](artifacts/matched_readout_and_cars.json) · [One, six and twelve blocks at the same attention budget](artifacts/fixed_budget_depth.json) · [DTD–Cars ProDistill](artifacts/dtd_cars_prodistill.json) |
