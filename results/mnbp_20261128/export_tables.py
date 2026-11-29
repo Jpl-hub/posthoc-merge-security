@@ -67,67 +67,127 @@ def _params_counts():
     return records
 
 
-def export_defense_comparison(standalone, pairwise, eight, unified):
+def export_defense_comparison(unified):
     params = _params_counts()
     rows = json.loads((HERE.parent / "phase3/mergelock_baseline/summary.json").read_bytes())["rows"]
     archived = {(r["method"], r["setting"], r["task"]): r for r in rows}
-    settings = [
-        (1, "Standalone", "Standalone", "Standalone"),
-        (2, "TA", "2-expert TA", "Two experts, TA"),
-        (2, "AGA_TA", "2-expert AGA + TA", "Two experts, AGA + TA"),
-        (8, "TA", "8-expert TA", "Eight experts, TA"),
-        (8, "AGA_TA", "8-expert AGA + TA", "Eight experts, AGA + TA"),
+    groups = [
+        (1, "Standalone", [("Standalone", "Standalone", "—")]),
+        (2, "Two experts", [("TA", "2-expert TA", "TA"), ("AGA_TA", "2-expert AGA + TA", "AGA + TA")]),
+        (8, "Eight experts", [("TA", "8-expert TA", "TA"), ("AGA_TA", "8-expert AGA + TA", "AGA + TA")]),
     ]
     caption = "Target-task accuracy (%) on CLIP ViT-B/32. Mean is the unweighted average across tasks."
     note = ("Task Arithmetic (TA) uses coefficients 0.5 for two experts and 0.2 for eight. "
             "Each defense protects one expert. AGA aligns the target expert before merging.")
-    headers = ["Setting", "Defense", *SEVEN, "Mean"]
+    headers = ["Setting", "Defense", "Merger", *SEVEN, "Mean"]
     md = ["# Defense comparison", "", caption, "",
-          "| " + " | ".join(headers) + " |", "| --- | --- |" + " ---: |" * 8]
+          "| " + " | ".join(headers) + " |", "| --- | --- | --- |" + " ---: |" * 8]
     tex = [r"% Requires booktabs.", r"\begin{table*}[t]", r"\centering", r"\small",
            r"\caption{" + caption.replace("%", r"\%") + "}", r"\label{tab:mnbp-defense}",
            r"\setlength{\tabcolsep}{3pt}",
-           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}ll*{8}{r}@{}}",
+           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lll*{8}{r}@{}}",
            r"\toprule", " & ".join(headers) + r" \\", r"\midrule"]
-    for size, scope, key, label in settings:
+    for size, label, settings in groups:
         higher = size == 1
         group_md = label + (" ↑" if higher else " ↓")
         group_tex = label + (r" $\uparrow$" if higher else r" $\downarrow$")
         if size != 1:
             tex.append(r"\midrule")
-        for method in ("None", "PaRaMS", "MergeLock", "NBP", "MNBP"):
-            values = []
-            for task in SEVEN:
-                control = archived["None", key, task]
-                if method in {"None", "MergeLock"}:
-                    row = archived[method, key, task]
-                elif method == "PaRaMS":
-                    row = params[size, scope, task]
-                elif size == 1:
-                    row = standalone["tasks"][task]["NBP"] if method == "NBP" else unified["standalone"][task]
-                elif size == 2:
-                    row = (pairwise["fixed_main_pairs"][task][scope]["NBP"]["target"] if method == "NBP"
-                           else unified["pairwise"]["fixed_main_pairs"][task][scope]["target"])
-                else:
-                    row = (eight["ta_0.2"][scope]["NBP"][task] if method == "NBP"
-                           else unified["eight_expert"]["ta_0.2"][scope][task])
-                if row["n"] != control["n"] or not 0 <= row["correct"] <= row["n"]:
-                    raise ValueError(f"Incompatible test counts: {method}, {key}, {task}")
-                values.append(100 * row["correct"] / row["n"])
-            cells = list(map(_fmt, [*values, sum(values) / len(values)]))
+        for method in ("None", "PaRaMS", "MergeLock", "MNBP"):
+            if size != 1 and method != "None":
+                tex.append(r"\addlinespace[2pt]")
             name = "Unprotected" if method == "None" else method
-            md.append("| " + " | ".join([group_md, name, *cells]) + " |")
-            tex_name = r"\textbf{MNBP}" if method == "MNBP" else name
-            tex.append(" & ".join([group_tex, tex_name, *cells]) + r" \\")
-            group_md = group_tex = ""
+            for scope, key, merger in settings:
+                values = []
+                for task in SEVEN:
+                    control = archived["None", key, task]
+                    if method in {"None", "MergeLock"}:
+                        row = archived[method, key, task]
+                    elif method == "PaRaMS":
+                        row = params[size, scope, task]
+                    elif size == 1:
+                        row = unified["standalone"][task]
+                    elif size == 2:
+                        row = unified["pairwise"]["fixed_main_pairs"][task][scope]["target"]
+                    else:
+                        row = unified["eight_expert"]["ta_0.2"][scope][task]
+                    if row["n"] != control["n"] or not 0 <= row["correct"] <= row["n"]:
+                        raise ValueError(f"Incompatible test counts: {method}, {key}, {task}")
+                    values.append(100 * row["correct"] / row["n"])
+                cells = list(map(_fmt, [*values, sum(values) / len(values)]))
+                md.append("| " + " | ".join([group_md, name, merger, *cells]) + " |")
+                tex_name = r"\textbf{MNBP}" if name == "MNBP" else name
+                tex.append(" & ".join([group_tex, tex_name, merger, *cells]) + r" \\")
+                group_md = group_tex = name = ""
     note += " The two-expert partner is MNIST except when protecting MNIST, which uses SVHN."
     md += ["", note, "", "MergeLock uses the [local implementation](../../../configs/mergelock_baseline.json). "
-           "[All seven-task partner pairs](pair_matrix_7tasks_42pairs_companion.md)"]
+           "[All seven-task partner pairs](pair_matrix_7tasks_42pairs_companion.md) · "
+           "[Internal comparison and component ablations](ablations.md)"]
     tex += [r"\bottomrule", r"\end{tabular*}", r"\par\smallskip",
             r"\parbox{\textwidth}{\footnotesize " + note + " MergeLock uses our implementation.}", r"\end{table*}"]
     for extension, lines in (("md", md), ("tex", tex)):
         (TBL / f"main_defense_comparison_7tasks.{extension}").write_text(
             "\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+
+def component_comparison(reference, unified, matched):
+    lines = [
+        "# Component comparisons", "", "## NBP and MNBP", "",
+        "NBP is our earlier terminal-only method. The following means weight each of the 56 ordered "
+        "ViT-B/32 pairs equally under AGA followed by Task Arithmetic at coefficient 0.5. "
+        "The last three columns count pairs by MNBP accuracy relative to NBP, using unrounded correct counts.", "",
+        "| Evaluated task | NBP | MNBP | Lower | Equal | Higher |",
+        "| --- | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    pairs = [f"{t}+{p}" for t in EIGHT for p in EIGHT if t != p]
+    all_pair_means = []
+    for role in ("target", "companion"):
+        baseline, full = [], []
+        lower = equal = 0
+        for pair in pairs:
+            old = reference["pairs"][pair]["AGA_TA"]["NBP"][role]
+            new = unified["pairwise"]["pairs"][pair]["AGA_TA"][role]
+            if old["n"] != new["n"]:
+                raise ValueError(f"Different test sets for {pair}, {role}")
+            baseline.append(100 * old["correct"] / old["n"])
+            full.append(100 * new["correct"] / new["n"])
+            lower += new["correct"] < old["correct"]
+            equal += new["correct"] == old["correct"]
+        count = len(pairs)
+        means = [_fmt(sum(baseline)/count), _fmt(sum(full)/count)]
+        all_pair_means.extend(means)
+        lines.append(f"| {role.capitalize()} | {means[0]} | {means[1]} | "
+                     f"{lower} | {equal} | {count-lower-equal} |")
+    lines += ["", "## Attention at a fixed terminal bias", "",
+              "Both models use the same terminal bias. Only MNBP also changes the attention biases. "
+              "All three prespecified ordinary Task Arithmetic pairs are shown. Values are accuracies in percent.", "",
+              "| Target | Companion | Coefficient | Terminal only, target | MNBP, target | Terminal only, companion | MNBP, companion |",
+              "| --- | --- | ---: | ---: | ---: | ---: | ---: |"]
+    tex = [r"\begin{table*}[t]", r"\centering\small",
+           r"\caption{Target and companion accuracy (\%) with terminal-only protection and MNBP.}",
+           r"\label{tab:mnbp-components}", r"\setlength{\tabcolsep}{4pt}",
+           r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrr@{}}", r"\toprule",
+           r" & & \multicolumn{2}{c}{Target $\downarrow$} & \multicolumn{2}{c}{Companion $\downarrow$} \\",
+           r"\cmidrule(lr){3-4}\cmidrule(l){5-6}",
+           r"Evaluation & Terminal-only reference & Reference & MNBP & Reference & MNBP \\",
+           r"\midrule", "All 56 pairs, AGA + TA, " + r"$\lambda=0.5$ & NBP & "
+           + " & ".join(all_pair_means) + r" \\", r"\midrule"]
+    for target, partner, coefficient in matched["protocol"]["ordinary_ta"]:
+        row = matched["cases"][target]["ta"]
+        if (row["partner"], row["weight"]) != (partner, coefficient):
+            raise ValueError(f"Invalid matched-bias pair for {target}")
+        cells = [100 * row[role][method]["correct"] / row[role][method]["n"]
+                 for role in ("target", "companion") for method in ("matched_readout", "unified")]
+        values = list(map(_fmt, cells))
+        lines.append(f"| {target} | {partner} | {coefficient} | " + " | ".join(values) + " |")
+        tex.append(target + r" $\to$ " + partner + r", TA, $\lambda=" + str(coefficient)
+                   + "$ & Matched terminal bias & " + " & ".join(values) + r" \\")
+    tex += [r"\bottomrule", r"\end{tabular*}", r"\par\smallskip",
+            r"\parbox{\textwidth}{\footnotesize NBP is our earlier terminal-only method. "
+            r"The first row averages ordered pairs equally. In the three pairs below, both models share "
+            r"the same terminal bias, isolating the contribution of attention.}", r"\end{table*}"]
+    (TBL / "component_comparison.tex").write_text("\n".join(tex) + "\n", encoding="utf-8", newline="\n")
+    return lines
 
 
 def export_all():
@@ -139,7 +199,7 @@ def export_all():
     s6 = _read_record("stage6_attacks_and_ablations")
     uni = _read_record("unified_mnbp_closure")
     TBL.mkdir(parents=True, exist_ok=True)
-    export_defense_comparison(s1, s2_full, s3, uni)
+    export_defense_comparison(uni)
 
     base_methods = [("Unprotected", "None"), ("NBP", "NBP"), ("MNBP", "Attention only")]
 
@@ -299,8 +359,9 @@ def export_all():
 
     # 6. Ablation tables
     ab = s6["ablations"]
-    lines = [
-        "# Attention only Ablations (Direction, Layer Depth, Norm Scale)\n",
+    lines = component_comparison(s2_full, uni, _read_record("matched_readout_and_cars"))
+    lines += [
+        "\n## Attention-only ablations\n",
         "## A. Direction Rule inside Operator Nullspace (Blocks 6..11)\n",
         "| Pair | Attention only AGA+TA | Attention only Feat-Center | Class-Only AGA+TA | Class-Only Feat-Center | Random Null AGA+TA | Random Null Feat-Center |",
         "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",

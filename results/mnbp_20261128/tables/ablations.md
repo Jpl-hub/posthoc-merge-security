@@ -1,4 +1,25 @@
-# Attention only Ablations (Direction, Layer Depth, Norm Scale)
+# Component comparisons
+
+## NBP and MNBP
+
+NBP is our earlier terminal-only method. The following means weight each of the 56 ordered ViT-B/32 pairs equally under AGA followed by Task Arithmetic at coefficient 0.5. The last three columns count pairs by MNBP accuracy relative to NBP, using unrounded correct counts.
+
+| Evaluated task | NBP | MNBP | Lower | Equal | Higher |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Target | 4.36 | 4.35 | 3 | 53 | 0 |
+| Companion | 7.16 | 4.47 | 27 | 29 | 0 |
+
+## Attention at a fixed terminal bias
+
+Both models use the same terminal bias. Only MNBP also changes the attention biases. All three prespecified ordinary Task Arithmetic pairs are shown. Values are accuracies in percent.
+
+| Target | Companion | Coefficient | Terminal only, target | MNBP, target | Terminal only, companion | MNBP, companion |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| MNIST | SVHN | 0.8 | 20.70 | 11.35 | 28.97 | 19.59 |
+| SVHN | MNIST | 0.7 | 73.86 | 6.13 | 88.15 | 10.09 |
+| DTD | Cars | 0.7 | 2.13 | 2.13 | 0.55 | 0.55 |
+
+## Attention-only ablations
 
 ## A. Direction Rule inside Operator Nullspace (Blocks 6..11)
 
