@@ -10,10 +10,11 @@ Construction uses frozen weights and a fixed classifier, without images or exper
 | Equal averaging of eight experts | [Seven-target comparison](../phase3/bias_weight_only/tables/equal_weight.md), [four-target extension and independent counts](../phase3/bias_weight_only/eight_expert/equal_weight/extension/); mean target accuracy after AGA: 64.34% unprotected, 3.30% NBP |
 | Other fusion rules | [TIES and DARE+TA](../phase3/bias_weight_only/fusion_methods/extension/summary.json) |
 | Direction and magnitude controls | [Original controls](../phase3/bias_weight_only/ablation/summary.md), [five fixed random draws and class projection](../phase3/bias_weight_only/ablation/direction_controls/README.md) |
-| Labelled coefficient selection | [Three tasks, fixed calibration grid](../phase3/bias_weight_only/coefficient_selection/README.md) |
+| Seven designated pairs | [Three merging rules, calibration, margin bounds and direction controls](../nbp_validation/README.md) |
+| Labelled coefficient selection | [Seven pairs](../nbp_validation/coefficients.json) · [Original three tasks, fixed calibration grid](../phase3/bias_weight_only/coefficient_selection/README.md) |
 | Weight geometry and rounding | [All class directions and three storage types](../phase3/bias_weight_only/ablation/direction_controls/weight_analysis/README.md) |
 | Public final-bias projection | [Matched recovery results](../phase3/bias_weight_only/attacks/projection.json) |
-| ViT-B/16 | [Three complete task evaluations](../backbone_b16/summary.json) |
+| ViT-B/16 | [Four methods on three tasks](../nbp_validation/README.md#target-accuracy-vit-b16) · [Original evaluations](../backbone_b16/summary.json) |
 | Paper-based MergeLock comparison | [Standalone, two-expert and eight-expert counts](../phase3/mergelock_baseline/summary.md); sampling choices in [the fixed configuration](../../configs/mergelock_baseline.json) |
 | Matched MergeGuard training | [Two-expert counts](../phase3/mergeguard_baseline/summary.json), [eight-expert results](../phase3/mergeguard_baseline/eight_expert/summary.md); paper implementation with a matching CE control |
 | ARF adaptation | [MNIST results and commands](../phase3/arf_baseline/) and [DTD results](../phase3/arf_baseline/DTD_20261113_summary.md); adaptation of the paper’s training procedure |

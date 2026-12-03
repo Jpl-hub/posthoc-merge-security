@@ -147,8 +147,8 @@ def tables(output):
                 lines.append(" & ".join(([prefix] if grouped else []) + tex_record) + r" \\")
                 md.append("| " + " | ".join(([group] if grouped else []) + md_records[i]) + " |")
         lines += [r"\bottomrule", r"\end{tabular}", rf"\end{{{env}}}"]
-        (OUT / f"{name}.tex").write_text("\n".join(lines) + "\n")
-        (OUT / f"{name}.md").write_text("\n".join(md) + "\n")
+        (OUT / f"{name}.tex").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+        (OUT / f"{name}.md").write_text("\n".join(md) + "\n", encoding="utf-8", newline="\n")
 
 
     groups = []
@@ -917,9 +917,10 @@ def tables(output):
                 "tab:arf-adaptation", ["Task", "Method", "S", "TA", "Target", "Both"],
                 [("", arf_rows)], tabcolsep=3, column_spec="llrrrr")
     exported_tables.append("arf_adaptation")
-    (OUT / "sources.json").write_text(json.dumps({"input_sha256": source["input_sha256"],
+    inputs = {Path(key).as_posix(): value for key, value in source["input_sha256"].items()}
+    (OUT / "sources.json").write_text(json.dumps({"input_sha256": inputs,
         "eight_expert_protected_task_cells": sum(
             len(records) * len(tasks) for setting, records in main_groups
             if setting.startswith("8-expert")),
-        "tables": exported_tables}, indent=2) + "\n")
+        "tables": exported_tables}, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"Generated {len(exported_tables)} manuscript table files from recorded results.")

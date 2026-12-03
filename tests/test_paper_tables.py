@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 from _impl.report import rank_cells, tables
@@ -31,3 +33,16 @@ def test_nbp_tables_reproduce_recorded_exports_without_mutating_inputs(tmp_path)
             assert (tmp_path / f'{name}.{suffix}').read_bytes() == (published / f'{name}.{suffix}').read_bytes()
     assert before == {p: hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in before}
     assert json.loads((tmp_path / 'sources.json').read_text()) == manifest
+
+def test_validation_tables_match_archived_counts():
+    folder = Path("results/nbp_validation")
+    output = subprocess.check_output(
+        [sys.executable, "-X", "utf8", str(folder / "summarize.py")], encoding="utf-8"
+    )
+    published = (folder / "README.md").read_text(encoding="utf-8")
+
+    def rows(text):
+        return [line for line in text.splitlines() if line.startswith("|")]
+
+    assert rows(output) and rows(output) == rows(published)
+    assert "36/70 grid points" in output and "36/70 grid points" in published

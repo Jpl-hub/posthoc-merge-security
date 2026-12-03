@@ -1,0 +1,189 @@
+{
+  "backbone": "ViT-B-16",
+  "TA_coefficient": 0.5,
+  "tasks": {
+    "MNIST": {
+      "partner": "SVHN",
+      "methods": {
+        "PaRaMS": {
+          "Standalone": {
+            "MNIST": {
+              "n": 10000,
+              "correct": 9976
+            }
+          },
+          "TA": {
+            "MNIST": {
+              "n": 10000,
+              "correct": 1009
+            },
+            "SVHN": {
+              "n": 26032,
+              "correct": 1595
+            }
+          },
+          "AGA+TA": {
+            "MNIST": {
+              "n": 10000,
+              "correct": 9935
+            },
+            "SVHN": {
+              "n": 26032,
+              "correct": 24888
+            }
+          }
+        },
+        "MergeLock": {
+          "Standalone": {
+            "MNIST": {
+              "n": 10000,
+              "correct": 9976
+            }
+          },
+          "TA": {
+            "MNIST": {
+              "n": 10000,
+              "correct": 1055
+            },
+            "SVHN": {
+              "n": 26032,
+              "correct": 1825
+            }
+          },
+          "AGA+TA": {
+            "MNIST": {
+              "n": 10000,
+              "correct": 9935
+            },
+            "SVHN": {
+              "n": 26032,
+              "correct": 24890
+            }
+          }
+        }
+      }
+    },
+    "SVHN": {
+      "partner": "MNIST",
+      "methods": {
+        "PaRaMS": {
+          "Standalone": {
+            "SVHN": {
+              "n": 26032,
+              "correct": 25474
+            }
+          },
+          "TA": {
+            "SVHN": {
+              "n": 26032,
+              "correct": 1595
+            },
+            "MNIST": {
+              "n": 10000,
+              "correct": 1009
+            }
+          },
+          "AGA+TA": {
+            "SVHN": {
+              "n": 26032,
+              "correct": 24739
+            },
+            "MNIST": {
+              "n": 10000,
+              "correct": 9943
+            }
+          }
+        },
+        "MergeLock": {
+          "Standalone": {
+            "SVHN": {
+              "n": 26032,
+              "correct": 25474
+            }
+          },
+          "TA": {
+            "SVHN": {
+              "n": 26032,
+              "correct": 1796
+            },
+            "MNIST": {
+              "n": 10000,
+              "correct": 1050
+            }
+          },
+          "AGA+TA": {
+            "SVHN": {
+              "n": 26032,
+              "correct": 24737
+            },
+            "MNIST": {
+              "n": 10000,
+              "correct": 9943
+            }
+          }
+        }
+      }
+    },
+    "DTD": {
+      "partner": "MNIST",
+      "methods": {
+        "PaRaMS": {
+          "Standalone": {
+            "DTD": {
+              "n": 1880,
+              "correct": 1543
+            }
+          },
+          "TA": {
+            "DTD": {
+              "n": 1880,
+              "correct": 67
+            },
+            "MNIST": {
+              "n": 10000,
+              "correct": 1009
+            }
+          },
+          "AGA+TA": {
+            "DTD": {
+              "n": 1880,
+              "correct": 1361
+            },
+            "MNIST": {
+              "n": 10000,
+              "correct": 9945
+            }
+          }
+        },
+        "MergeLock": {
+          "Standalone": {
+            "DTD": {
+              "n": 1880,
+              "correct": 1543
+            }
+          },
+          "TA": {
+            "DTD": {
+              "n": 1880,
+              "correct": 43
+            },
+            "MNIST": {
+              "n": 10000,
+              "correct": 986
+            }
+          },
+          "AGA+TA": {
+            "DTD": {
+              "n": 1880,
+              "correct": 1361
+            },
+            "MNIST": {
+              "n": 10000,
+              "correct": 9945
+            }
+          }
+        }
+      }
+    }
+  }
+}
